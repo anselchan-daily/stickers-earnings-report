@@ -1,0 +1,2808 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="dashboard">
+  <meta name="design-style" content="briefing">
+  <title>LINE 貼圖銷售與收益營運管理儀表板</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700&family=Noto+Sans+TC:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* 1. Briefing Style Tokens */
+      --background: #faf9f5;
+      --surface-container-low: #ffffff;
+      --surface-container: #f1efe8;
+      --surface-container-high: #e6e2d6;
+
+      --on-surface: #17181a;
+      --on-surface-variant: #56585c;
+
+      --outline: #17181a;
+      --outline-variant: #dedad0;
+
+      --primary: #17181a;
+      --on-primary: #faf9f5;
+      --primary-container: #f2b705;
+      --on-primary-container: #17181a;
+      --secondary: #1f4e5f;
+      --tertiary: #785008;
+      --error: #b42318;
+      --on-error: #ffffff;
+
+      /* Data series palette */
+      --data-1: #1f4e5f;
+      --data-2: #d99000;
+      --data-3: #2b6e52;
+      --data-4: #b84a39;
+      --data-5: #4f6d7a;
+      --data-6: #8c5a3c;
+      --data-7: #3e5c76;
+      --data-8: #6b705c;
+      --data-9: #7a4988;
+      --data-10: #9a8c98;
+      --data-context: #c4bfb2;
+
+      /* Typography */
+      --font-headline: 'Noto Serif TC', 'Source Serif 4', serif;
+      --font-body: 'Noto Sans TC', 'Plus Jakarta Sans', sans-serif;
+      --font-label: 'Geist Mono', 'Noto Sans TC', monospace;
+
+      /* Shape */
+      --rounded: 0.25rem;
+      --rounded-lg: 0.375rem;
+      --rounded-full: 0.25rem;
+
+      /* Style effects */
+      --section-rule: 1.5px solid var(--outline);
+      --card-border: 1px solid var(--outline-variant);
+      --table-row-rule: 1px solid var(--outline-variant);
+      --badge-radius: 2px;
+      --heading-tracking: -0.015em;
+      --label-tracking: 0.04em;
+      --quadrant-line: rgba(86, 88, 92, 0.35);
+      --chip-warm-bg: #f5e6c4;
+      --chip-petrol-bg: #e3edf0;
+      --chip-pine-bg: #e2efe8;
+      --chip-brick-bg: #f6e4e1;
+
+      /* 3. Shared Tokens */
+      --positive: #2b6e52;
+      --warning: #d99000;
+      --focus: #1f4e5f;
+
+      /* Dashboard Type Scale */
+      --display-size: clamp(1.65rem, 1.3rem + 1.1vw, 2.25rem);
+      --headline-size: clamp(1.2rem, 1.05rem + 0.45vw, 1.45rem);
+      --subhead-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.12vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing Scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base Reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2.5px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-shell {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-lg);
+    }
+    .page-shell * { min-width: 0; }
+
+    /* Briefing Dossier Header */
+    .dossier-header {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .dossier-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-bottom: var(--section-rule);
+      padding-bottom: var(--space-sm);
+    }
+
+    .dossier-bar-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .dossier-pill {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--badge-radius);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .dossier-meta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      letter-spacing: var(--label-tracking);
+    }
+
+    .title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--space-lg);
+    }
+
+    .title-block {
+      flex: 1 1 540px;
+    }
+
+    .title {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--display-size);
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.15;
+      color: var(--on-surface);
+    }
+
+    .standfirst {
+      margin: var(--space-xs) 0 0 0;
+      font-family: var(--font-body);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      color: var(--secondary);
+      max-width: 65ch;
+    }
+
+    /* Currency Control Panel */
+    .currency-panel {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-sm) var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: var(--space-md);
+    }
+
+    .control-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .control-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      color: var(--on-surface-variant);
+      display: block;
+    }
+
+    .segmented-control {
+      display: inline-flex;
+      border: var(--card-border);
+      border-radius: var(--rounded);
+      background: var(--surface-container);
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      min-height: 40px;
+      padding: var(--space-xs) var(--space-md);
+      border: none;
+      border-radius: var(--badge-radius);
+      background: transparent;
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: 0.875rem;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+      white-space: nowrap;
+    }
+
+    .seg-btn:hover {
+      color: var(--on-surface);
+      background: var(--surface-container-high);
+    }
+
+    .seg-btn.active {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .rate-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+    }
+
+    .rate-prefix, .rate-suffix {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      white-space: nowrap;
+    }
+
+    .input-field, .select-field {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      border: var(--card-border);
+      border-radius: var(--rounded);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      font-size: 0.9375rem;
+      transition: box-shadow var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .select-field {
+      padding-right: var(--space-lg);
+    }
+
+    .input-field:focus, .select-field:focus {
+      border-color: var(--secondary);
+      box-shadow: 0 0 0 2px var(--chip-petrol-bg);
+      outline: none;
+    }
+
+    .rate-input {
+      width: 5.5rem;
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    /* Navigation Tabs */
+    .tab-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      border-bottom: var(--section-rule);
+      padding-bottom: var(--space-sm);
+    }
+
+    .tab-btn {
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border: var(--card-border);
+      border-radius: var(--rounded);
+      background: var(--surface-container-low);
+      color: var(--on-surface-variant);
+      font-weight: 600;
+      font-size: 0.9375rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out);
+    }
+
+    .tab-btn:hover {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    .tab-btn .tab-idx {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      padding: 2px var(--space-xs);
+      border-radius: var(--badge-radius);
+      background: var(--surface-container);
+      color: var(--secondary);
+    }
+
+    .tab-btn.active .tab-idx {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    /* Tab Panels */
+    .tab-panel {
+      display: none;
+      gap: var(--space-lg);
+      animation: fadeSlide var(--dur-short) var(--ease-out);
+    }
+    .tab-panel.active {
+      display: grid;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Section Headings */
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-bottom: var(--section-rule);
+      padding-bottom: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+
+    .section-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .section-title {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--headline-size);
+      letter-spacing: var(--heading-tracking);
+      color: var(--on-surface);
+    }
+
+    .section-sub {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .figure-card {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+    }
+
+    .figure-card.is-hero {
+      border-top: 3px solid var(--primary-container);
+    }
+
+    .kpi-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs);
+    }
+
+    .kpi-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      color: var(--on-surface-variant);
+    }
+
+    .kpi-value {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: clamp(1.45rem, 1.2rem + 0.8vw, 1.95rem);
+      font-variant-numeric: lining-nums tabular-nums;
+      line-height: 1.15;
+      color: var(--on-surface);
+    }
+
+    .kpi-foot {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    /* Tags & Badges */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      padding: 2px var(--space-sm);
+      border-radius: var(--rounded);
+      white-space: nowrap;
+    }
+
+    .tag-gold { background: var(--chip-warm-bg); color: var(--tertiary); }
+    .tag-petrol { background: var(--chip-petrol-bg); color: var(--secondary); }
+    .tag-pine { background: var(--chip-pine-bg); color: var(--positive); }
+    .tag-brick { background: var(--chip-brick-bg); color: var(--error); }
+    .tag-stone { background: var(--surface-container); color: var(--on-surface-variant); }
+
+    .index-num {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      color: var(--secondary);
+      background: var(--surface-container);
+      padding: 2px var(--space-xs);
+      border-radius: var(--badge-radius);
+      display: inline-block;
+      min-width: 1.75rem;
+      text-align: center;
+    }
+
+    /* Asymmetric Grid Layouts */
+    .grid-12 {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: var(--space-lg);
+    }
+    .col-12 { grid-column: span 12; }
+    .col-8 { grid-column: span 8; }
+    .col-7 { grid-column: span 7; }
+    .col-6 { grid-column: span 6; }
+    .col-5 { grid-column: span 5; }
+    .col-4 { grid-column: span 4; }
+
+    /* Chart Panels */
+    .panel-card {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+      align-content: start;
+    }
+
+    .panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-bottom: var(--table-row-rule);
+      padding-bottom: var(--space-sm);
+    }
+
+    .panel-title {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--subhead-size);
+      color: var(--on-surface);
+    }
+
+    .panel-desc {
+      margin: var(--space-xs) 0 0 0;
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+    }
+
+    .chart-box {
+      position: relative;
+      width: 100%;
+      min-height: 320px;
+    }
+
+    .chart-box-tall {
+      position: relative;
+      width: 100%;
+      min-height: 380px;
+    }
+
+    .chart-box-sm {
+      position: relative;
+      width: 100%;
+      min-height: 260px;
+    }
+
+    /* Callout / Methodology Box */
+    .aside-box {
+      background: var(--surface-container);
+      border-top: var(--section-rule);
+      padding: var(--space-md) var(--space-lg);
+      border-radius: 0 0 var(--rounded-lg) var(--rounded-lg);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .aside-box-title {
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: 0.8125rem;
+      color: var(--on-surface);
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .aside-box p {
+      margin: 0;
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      max-width: 85ch;
+    }
+
+    /* Tables */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      background: var(--surface-container-low);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+
+    thead th {
+      background: var(--surface-container);
+      border-bottom: var(--section-rule);
+      padding: var(--space-sm) var(--space-md);
+      text-align: left;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      color: var(--on-surface);
+      white-space: nowrap;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+
+    thead th.num, tbody td.num {
+      text-align: right;
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+
+    tbody tr {
+      border-bottom: var(--table-row-rule);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+
+    tbody tr:last-child {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: var(--surface-container);
+    }
+
+    tbody tr.is-clickable {
+      cursor: pointer;
+    }
+
+    tbody tr.is-selected {
+      background: var(--chip-warm-bg);
+    }
+
+    tbody td {
+      padding: var(--space-sm) var(--space-md);
+      vertical-align: middle;
+    }
+
+    .sort-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-height: 28px;
+    }
+
+    .sort-btn:hover {
+      color: var(--secondary);
+    }
+
+    .share-bar-bg {
+      width: 84px;
+      height: 6px;
+      background: var(--surface-container-high);
+      border-radius: var(--badge-radius);
+      overflow: hidden;
+      display: inline-block;
+      vertical-align: middle;
+      margin-right: var(--space-xs);
+    }
+
+    .share-bar-fill {
+      height: 100%;
+      background: var(--data-1);
+    }
+
+    /* Buttons */
+    .btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded);
+      font-weight: 600;
+      font-size: 0.875rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border: 1px solid var(--primary);
+    }
+
+    .btn-primary:hover {
+      background: var(--secondary);
+      border-color: var(--secondary);
+    }
+
+    .btn-secondary {
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      border: var(--card-border);
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-container);
+    }
+
+    /* Filter Bar */
+    .filter-bar {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: var(--space-md);
+    }
+
+    .filter-item {
+      display: grid;
+      gap: var(--space-xs);
+      flex: 1 1 160px;
+    }
+
+    .filter-item.search-item {
+      flex: 2 1 240px;
+    }
+
+    .filter-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    /* Summary Strip */
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+      gap: var(--space-sm);
+      background: var(--surface-container);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+    }
+
+    .summary-cell {
+      display: grid;
+      gap: 2px;
+    }
+
+    .summary-cell .s-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    .summary-cell .s-val {
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: 1.0625rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+    }
+
+    /* Inline status message */
+    .inline-toast {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      color: var(--positive);
+      display: none;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .inline-toast.show {
+      display: inline-flex;
+    }
+
+    /* Channel Split List */
+    .channel-list {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .channel-row {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      align-items: center;
+      gap: var(--space-md);
+      padding: var(--space-xs) 0;
+      border-bottom: var(--table-row-rule);
+    }
+
+    .channel-row:last-child { border-bottom: none; }
+
+    /* Quadrant Legend */
+    .quadrant-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-sm);
+      padding-top: var(--space-sm);
+      border-top: var(--table-row-rule);
+    }
+
+    .quadrant-note {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      display: grid;
+      gap: 2px;
+    }
+
+    .quadrant-note strong {
+      color: var(--on-surface);
+      font-size: 0.8125rem;
+    }
+
+    /* Ledger Scroll Limit */
+    .ledger-scroll {
+      max-height: 580px;
+      overflow-y: auto;
+    }
+
+    .footer-note {
+      border-top: var(--table-row-rule);
+      padding-top: var(--space-md);
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    @media (max-width: 960px) {
+      .col-8, .col-7, .col-6, .col-5, .col-4 {
+        grid-column: span 12;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-shell {
+        padding: var(--space-md) var(--space-sm);
+      }
+      .currency-panel {
+        width: 100%;
+      }
+      .tab-nav {
+        display: grid;
+        grid-template-columns: 1fr;
+      }
+      .tab-btn {
+        justify-content: flex-start;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <!-- Dossier Header -->
+    <header class="dossier-header">
+      <div class="dossier-bar">
+        <div class="dossier-bar-left">
+          <span class="dossier-pill">EXECUTIVE BI</span>
+          <span class="dossier-meta">結算週期：2025.12 — 2026.10（共 11 個月）</span>
+          <span class="tag tag-pine">已去重 2025/12 原始檔・以 2025/12(修正) 為準</span>
+        </div>
+        <span class="dossier-meta">CREATOR ID: uLObLUBaP9v3cdFq · GMT+9:00</span>
+      </div>
+
+      <div class="title-row">
+        <div class="title-block">
+          <h1 class="title">LINE 貼圖銷售與收益營運管理儀表板</h1>
+          <p class="standfirst">涵蓋 Emoji 表情貼與靜態貼圖之月度營運走勢、IP 角色家族貢獻度分析，以及跨國別與 LINE Premium 超值方案對帳明細。</p>
+        </div>
+
+        <div class="currency-panel" aria-label="幣別與匯率設定">
+          <div class="control-group">
+            <span class="control-label">顯示幣別切換</span>
+            <div class="segmented-control" role="group" aria-label="選擇顯示幣別">
+              <button type="button" id="btn-curr-jpy" class="seg-btn active" onclick="setCurrency('JPY')">JPY (¥)</button>
+              <button type="button" id="btn-curr-twd" class="seg-btn" onclick="setCurrency('TWD')">TWD (NT$)</button>
+            </div>
+          </div>
+          <div class="control-group">
+            <label class="control-label" for="input-fx-rate">即時換算匯率 (1 JPY)</label>
+            <div class="rate-input-wrap">
+              <span class="rate-prefix">1 JPY =</span>
+              <input id="input-fx-rate" class="input-field rate-input" type="number" min="0.01" max="5" step="0.001" value="0.21" oninput="updateFxRate(this.value)">
+              <span class="rate-suffix">TWD</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Primary Tab Navigation -->
+      <nav class="tab-nav" role="tablist" aria-label="儀表板分頁導覽">
+        <button type="button" id="tab-btn-overview" class="tab-btn active" role="tab" aria-selected="true" aria-controls="panel-overview" onclick="switchTab('overview')">
+          <span class="tab-idx">01</span>
+          <span>高階營運總覽</span>
+        </button>
+        <button type="button" id="tab-btn-portfolio" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-portfolio" onclick="switchTab('portfolio')">
+          <span class="tab-idx">02</span>
+          <span>產品與 IP 組合深入分析</span>
+        </button>
+        <button type="button" id="tab-btn-ledger" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-ledger" onclick="switchTab('ledger')">
+          <span class="tab-idx">03</span>
+          <span>銷售明細與對帳頁</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- TAB 1: 高階營運總覽 -->
+    <main>
+      <section id="panel-overview" class="tab-panel active" role="tabpanel" aria-labelledby="tab-btn-overview">
+        <!-- Core KPI Cards -->
+        <div>
+          <div class="section-head">
+            <div class="section-title-wrap">
+              <span class="index-num">01</span>
+              <h2 class="section-title">核心營運指標 (KPI Summary)</h2>
+            </div>
+            <span class="section-sub" id="kpi-period-note">統計區間：2025.12 — 2026.10 · 幣別：JPY</span>
+          </div>
+          <div class="kpi-grid" id="kpi-grid"></div>
+        </div>
+
+        <!-- Dual-Axis Monthly Trend + Selected Month Focus -->
+        <div class="grid-12">
+          <div class="panel-card col-8">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title">月度收益與銷量雙軸趨勢圖</h3>
+                <p class="panel-desc">長條代表當月淨收益 (Revenue Share)，折線代表零售銷售件數 (Sales Counts)；點擊長條可檢視單月結構。</p>
+              </div>
+              <div class="segmented-control" role="group" aria-label="月度圖表檢視模式">
+                <button type="button" id="btn-trend-total" class="seg-btn active" onclick="setTrendMode('total')">合計雙軸</button>
+                <button type="button" id="btn-trend-split" class="seg-btn" onclick="setTrendMode('split')">Emoji / Sticker 堆疊</button>
+              </div>
+            </div>
+            <div class="chart-box-tall">
+              <canvas id="chart-monthly-trend"></canvas>
+            </div>
+            <div id="month-drilldown-box" class="aside-box" style="display: none;"></div>
+          </div>
+
+          <div class="panel-card col-4">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title">Emoji vs Sticker 收益比重</h3>
+                <p class="panel-desc">表情貼 (Emoji) 與貼圖 (Sticker) 之累計分潤與件數對比。</p>
+              </div>
+            </div>
+            <div class="chart-box-sm">
+              <canvas id="chart-type-share"></canvas>
+            </div>
+            <div id="type-breakdown-list" class="channel-list"></div>
+          </div>
+        </div>
+
+        <!-- Country & Channel Distribution + Month Quick Audit -->
+        <div class="grid-12">
+          <div class="panel-card col-5">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title">國家與通路收益分佈</h3>
+                <p class="panel-desc">涵蓋 6 大零售國別與 2026.07 啟動之 LINE Premium 訂閱分潤。</p>
+              </div>
+            </div>
+            <div class="chart-box-sm">
+              <canvas id="chart-country-dist"></canvas>
+            </div>
+            <div id="country-breakdown-list" class="channel-list"></div>
+          </div>
+
+          <div class="panel-card col-7">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title">Top 10 爆款單品排行榜</h3>
+                <p class="panel-desc">依累計淨收益排序；點擊任一單品列可直接切換至「IP 與作品走勢」檢視其 11 個月生命週期。</p>
+              </div>
+              <span class="tag tag-gold">累計淨收益前十強</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>排名</th>
+                    <th>作品名稱 / ID</th>
+                    <th>類型</th>
+                    <th>IP 家族</th>
+                    <th class="num">銷量</th>
+                    <th class="num">銷售額</th>
+                    <th class="num">淨收益</th>
+                    <th class="num">貢獻比</th>
+                  </tr>
+                </thead>
+                <tbody id="top10-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: 產品與 IP 組合深入分析 -->
+      <section id="panel-portfolio" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-portfolio">
+        <div class="section-head">
+          <div class="section-title-wrap">
+            <span class="index-num">02</span>
+            <h2 class="section-title">角色 IP 家族獲利結構與組合分析</h2>
+          </div>
+          <span class="section-sub">自動歸類小安哥 / 胖博美 / 小狐狸 / 女媧 / Q版文字 / 貓系與其他原創作品</span>
+        </div>
+
+        <!-- IP Leaderboard & Pie Chart -->
+        <div class="grid-12">
+          <div class="panel-card col-7">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title">角色 IP 獲利排行榜</h3>
+                <p class="panel-desc">點擊任一角色 IP 列，下方「歷史走勢圖」將立即切換追蹤該 IP 的月度營收脈動。</p>
+              </div>
+              <span class="tag tag-petrol" id="ip-selected-badge">目前追蹤：Q版文字 (Cute Chibi Text)</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>名次</th>
+                    <th>角色 IP 家族</th>
+                    <th class="num">作品數</th>
+                    <th class="num">累計銷量</th>
+                    <th class="num">累計淨收益</th>
+                    <th class="num">收益比重</th>
+                    <th>代表主力作</th>
+                  </tr>
+                </thead>
+                <tbody id="ip-ranking-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel-card col-5">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title">角色 IP 收益貢獻圓餅圖</h3>
+                <p class="panel-desc">各角色家族在整體 11 個月累計淨收益中所佔比重。</p>
+              </div>
+            </div>
+            <div class="chart-box">
+              <canvas id="chart-ip-pie"></canvas>
+            </div>
+            <div class="aside-box">
+              <div class="aside-box-title">
+                <i data-lucide="layers" width="16" height="16"></i>
+                <span>IP 分類自動歸類邏輯</span>
+              </div>
+              <p>系統依據 Item Title 自動將 41 款作品歸類為：小安哥 (An-Ge)、胖博美 (Pomeranian)、小狐狸 (Little Fox / Fox Girl / Chenyan)、女媧 (Nuwa)、Q版文字 (Cute Chibi Text)、白浣熊貓 (White Raccoon Cat)、奶油布偶貓 (Cream Ragdoll Cat)、人魚少女 (Mermaid)、加班貓娘 (Overworked Catgirl) 及其他原創角色（肉販少女、文昌帝君、月宮娘娘）。</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Single IP / Item History + Profitability Matrix -->
+        <div class="grid-12">
+          <div class="panel-card col-6">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title">單一作品 / IP 歷史走勢圖</h3>
+                <p class="panel-desc">檢視特定 IP 家族或單一作品於 2025.12–2026.10 之月度淨收益與銷量變化。</p>
+              </div>
+            </div>
+            <div class="filter-bar" style="padding: var(--space-sm) var(--space-md);">
+              <div class="control-group">
+                <span class="control-label">分析維度</span>
+                <div class="segmented-control">
+                  <button type="button" id="btn-traj-ip" class="seg-btn active" onclick="setTrajectoryMode('ip')">角色 IP 家族</button>
+                  <button type="button" id="btn-traj-item" class="seg-btn" onclick="setTrajectoryMode('item')">單一作品</button>
+                </div>
+              </div>
+              <div class="filter-item">
+                <label class="control-label" for="select-trajectory-target">選擇追蹤標的</label>
+                <select id="select-trajectory-target" class="select-field" onchange="onTrajectoryTargetChange(this.value)"></select>
+              </div>
+            </div>
+            <div id="trajectory-stats" class="summary-strip"></div>
+            <div class="chart-box">
+              <canvas id="chart-trajectory"></canvas>
+            </div>
+          </div>
+
+          <div class="panel-card col-6">
+            <div class="panel-head">
+              <div>
+                <h3 class="panel-title">作品獲利矩陣 (Profitability Matrix)</h3>
+                <p class="panel-desc">X 軸為活躍銷售月數（續航力），Y 軸為累計淨收益（變現力），氣泡大小反映累計銷量。</p>
+              </div>
+              <div class="segmented-control">
+                <button type="button" id="btn-matrix-item" class="seg-btn active" onclick="setMatrixGranularity('item')">單一作品分佈</button>
+                <button type="button" id="btn-matrix-ip" class="seg-btn" onclick="setMatrixGranularity('ip')">IP 家族分佈</button>
+              </div>
+            </div>
+            <div class="chart-box">
+              <canvas id="chart-matrix"></canvas>
+            </div>
+            <div class="quadrant-grid">
+              <div class="quadrant-note">
+                <strong>右上象限・核心長青主力</strong>
+                <span>高活躍月數且高收益，具穩定回購與 Premium 長尾效應。</span>
+              </div>
+              <div class="quadrant-note">
+                <strong>左上象限・短期爆款黑馬</strong>
+                <span>上架初期或特定月份衝出高收益，適合延伸系列新作。</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: 銷售明細與對帳頁 -->
+      <section id="panel-ledger" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-ledger">
+        <div class="section-head">
+          <div class="section-title-wrap">
+            <span class="index-num">03</span>
+            <h2 class="section-title">銷售明細與財務對帳總表</h2>
+          </div>
+          <span class="section-sub">完整 11 個月・已去重 108 筆明細・支援多條件篩選、排序與 CSV 匯出</span>
+        </div>
+
+        <div class="aside-box">
+          <div class="aside-box-title">
+            <i data-lucide="file-check-2" width="16" height="16"></i>
+            <span>對帳資料處理與報表口徑說明</span>
+          </div>
+          <p>1) 本明細已自動排除重複之 <code>return-uLObLUBaP9v3cdFq-202512</code> 原始檔，全數以 <code>202512 (修正)</code> 為準，覆蓋 2025.12 至 2026.10 共 11 個月。2) 自 2026.07 起出現之 <code>Premium</code>（LINE 貼圖超值方案）列依官方原始報表僅提供 <code>Revenue Share</code> 淨分潤金額，無零售 <code>Sales</code> 與 <code>Sales Counts</code>。3) 2026.08 日本區 (<code>JP</code>) 含稅銷售額為 ¥149、<code>Share Amount</code> 為 ¥135，已如實保留於明細欄位中。</p>
+        </div>
+
+        <!-- Filters & Export Bar -->
+        <div class="filter-bar">
+          <div class="filter-item search-item">
+            <label class="control-label" for="filter-search">關鍵字搜尋 (作品名稱 / Item ID)</label>
+            <input id="filter-search" class="input-field" type="text" placeholder="輸入關鍵字或編號…" oninput="applyLedgerFilters()">
+          </div>
+          <div class="filter-item">
+            <label class="control-label" for="filter-month">結算月份</label>
+            <select id="filter-month" class="select-field" onchange="applyLedgerFilters()">
+              <option value="ALL">全部月份 (11 個月)</option>
+            </select>
+          </div>
+          <div class="filter-item">
+            <label class="control-label" for="filter-type">作品類型</label>
+            <select id="filter-type" class="select-field" onchange="applyLedgerFilters()">
+              <option value="ALL">全部類型</option>
+              <option value="Emoji">Emoji (表情貼)</option>
+              <option value="Sticker">Sticker (貼圖)</option>
+            </select>
+          </div>
+          <div class="filter-item">
+            <label class="control-label" for="filter-ip">角色 IP 家族</label>
+            <select id="filter-ip" class="select-field" onchange="applyLedgerFilters()">
+              <option value="ALL">全部角色 IP</option>
+            </select>
+          </div>
+          <div class="filter-item">
+            <label class="control-label" for="filter-country">國家 / 通路</label>
+            <select id="filter-country" class="select-field" onchange="applyLedgerFilters()">
+              <option value="ALL">全部國家與通路</option>
+            </select>
+          </div>
+          <div class="filter-actions">
+            <button type="button" class="btn btn-secondary" onclick="resetLedgerFilters()">
+              <i data-lucide="rotate-ccw" width="16" height="16"></i>
+              <span>重設篩選</span>
+            </button>
+            <button type="button" class="btn btn-primary" onclick="exportFilteredCsv()">
+              <i data-lucide="download" width="16" height="16"></i>
+              <span>匯出 CSV 對帳檔</span>
+            </button>
+          </div>
+          <div id="export-toast" class="inline-toast" role="status" aria-live="polite">
+            <i data-lucide="check-circle-2" width="16" height="16"></i>
+            <span id="export-toast-text">已匯出篩選結果 CSV</span>
+          </div>
+        </div>
+
+        <!-- Filtered Summary Strip -->
+        <div class="summary-strip" id="ledger-summary-strip"></div>
+
+        <!-- Sortable Table -->
+        <div class="table-wrap ledger-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th><button type="button" class="sort-btn" onclick="sortLedger('month')">結算月份 <span id="sort-ind-month"></span></button></th>
+                <th><button type="button" class="sort-btn" onclick="sortLedger('type')">類型 <span id="sort-ind-type"></span></button></th>
+                <th><button type="button" class="sort-btn" onclick="sortLedger('itemId')">Item ID <span id="sort-ind-itemId"></span></button></th>
+                <th><button type="button" class="sort-btn" onclick="sortLedger('title')">作品名稱 <span id="sort-ind-title"></span></button></th>
+                <th><button type="button" class="sort-btn" onclick="sortLedger('ip')">IP 家族 <span id="sort-ind-ip"></span></button></th>
+                <th><button type="button" class="sort-btn" onclick="sortLedger('country')">國家/通路 <span id="sort-ind-country"></span></button></th>
+                <th class="num"><button type="button" class="sort-btn" onclick="sortLedger('sales')">銷售額 <span id="sort-ind-sales"></span></button></th>
+                <th class="num"><button type="button" class="sort-btn" onclick="sortLedger('counts')">銷量 <span id="sort-ind-counts"></span></button></th>
+                <th class="num"><button type="button" class="sort-btn" onclick="sortLedger('shareAmount')">分配基準額 <span id="sort-ind-shareAmount"></span></button></th>
+                <th class="num">分潤率</th>
+                <th class="num"><button type="button" class="sort-btn" onclick="sortLedger('revPreTax')">稅前分潤 <span id="sort-ind-revPreTax"></span></button></th>
+                <th class="num">VAT</th>
+                <th class="num"><button type="button" class="sort-btn" onclick="sortLedger('revShare')">淨收益 <span id="sort-ind-revShare"></span></button></th>
+                <th class="num">補償</th>
+              </tr>
+            </thead>
+            <tbody id="ledger-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer-note">
+      <span>資料來源：LINE Creators Market 月度結算報表 return-uLObLUBaP9v3cdFq-202512(修正) 至 202610（共 11 份去重檔案）</span>
+      <span id="footer-fx-note">原始結算幣別為 JPY（日圓）；TWD 依設定匯率即時換算僅供內部營運分析參考。</span>
+    </footer>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. VERIFIED SOURCE DATA (11 months, 108 deduplicated records)
+    // Source: 202512 (修正) through 202610
+    // =========================================================================
+    const RAW_ROWS = [
+      // 2025.12 (修正) - 8 rows
+      { month: `2025.12`, from: `2025.12.01`, to: `2025.12.31`, type: `Emoji`, itemId: `444756`, title: `Little An-Ge! Greeting Stickers`, country: `TW`, sales: 123, counts: 1, shareAmount: 123, rate: 35, revPreTax: 43, vat: 0, revShare: 43, comp: `N` },
+      { month: `2025.12`, from: `2025.12.01`, to: `2025.12.31`, type: `Emoji`, itemId: `445866`, title: `Chubby Pomeranian! Greeting Stickers`, country: `TW`, sales: 123, counts: 1, shareAmount: 123, rate: 35, revPreTax: 43, vat: 0, revShare: 43, comp: `N` },
+      { month: `2025.12`, from: `2025.12.01`, to: `2025.12.31`, type: `Emoji`, itemId: `445871`, title: `Chubby Pomeranian! Group Buy Stickers`, country: `TW`, sales: 246, counts: 2, shareAmount: 246, rate: 35, revPreTax: 86, vat: 0, revShare: 86, comp: `N` },
+      { month: `2025.12`, from: `2025.12.01`, to: `2025.12.31`, type: `Emoji`, itemId: `445945`, title: `Little Fox Chenyan! Super Daily Stickers`, country: `TW`, sales: 199, counts: 1, shareAmount: 199, rate: 35, revPreTax: 70, vat: 0, revShare: 70, comp: `N` },
+      { month: `2025.12`, from: `2025.12.01`, to: `2025.12.31`, type: `Emoji`, itemId: `446040`, title: `Little Fox Lover! Greeting Stickers`, country: `TW`, sales: 246, counts: 2, shareAmount: 246, rate: 35, revPreTax: 86, vat: 0, revShare: 86, comp: `N` },
+      { month: `2025.12`, from: `2025.12.01`, to: `2025.12.31`, type: `Sticker`, itemId: `42220438`, title: `An-Ge's Daily Life Stickers`, country: `HK`, sales: 88, counts: 1, shareAmount: 88, rate: 35, revPreTax: 31, vat: 0, revShare: 31, comp: `N` },
+      { month: `2025.12`, from: `2025.12.01`, to: `2025.12.31`, type: `Sticker`, itemId: `42220438`, title: `An-Ge's Daily Life Stickers`, country: `TW`, sales: 176, counts: 2, shareAmount: 176, rate: 35, revPreTax: 62, vat: 0, revShare: 62, comp: `N` },
+      { month: `2025.12`, from: `2025.12.01`, to: `2025.12.31`, type: `Sticker`, itemId: `42256032`, title: `Little An-Ge - Holiday Edition`, country: `TW`, sales: 88, counts: 1, shareAmount: 88, rate: 35, revPreTax: 31, vat: 0, revShare: 31, comp: `N` },
+
+      // 2026.01 - 10 rows
+      { month: `2026.01`, from: `2026.01.01`, to: `2026.01.31`, type: `Emoji`, itemId: `444817`, title: `Overworked Catgirl! Greeting Stickers`, country: `HK`, sales: 123, counts: 1, shareAmount: 123, rate: 35, revPreTax: 43, vat: 0, revShare: 43, comp: `N` },
+      { month: `2026.01`, from: `2026.01.01`, to: `2026.01.31`, type: `Emoji`, itemId: `445462`, title: `Little Fox Girl! Super Daily Stickers`, country: `TW`, sales: 123, counts: 1, shareAmount: 123, rate: 35, revPreTax: 43, vat: 0, revShare: 43, comp: `N` },
+      { month: `2026.01`, from: `2026.01.01`, to: `2026.01.31`, type: `Emoji`, itemId: `445507`, title: `Little Fox Girl! Greeting Stickers`, country: `TW`, sales: 123, counts: 1, shareAmount: 123, rate: 35, revPreTax: 43, vat: 0, revShare: 43, comp: `N` },
+      { month: `2026.01`, from: `2026.01.01`, to: `2026.01.31`, type: `Emoji`, itemId: `445871`, title: `Chubby Pomeranian! Group Buy Stickers`, country: `TW`, sales: 570, counts: 4, shareAmount: 570, rate: 35, revPreTax: 200, vat: 0, revShare: 200, comp: `N` },
+      { month: `2026.01`, from: `2026.01.01`, to: `2026.01.31`, type: `Emoji`, itemId: `445881`, title: `Chubby Pomeranian! Sweet&Loving Stickers`, country: `TW`, sales: 200, counts: 1, shareAmount: 200, rate: 35, revPreTax: 70, vat: 0, revShare: 70, comp: `N` },
+      { month: `2026.01`, from: `2026.01.01`, to: `2026.01.31`, type: `Emoji`, itemId: `445940`, title: `Chibi Fox Girl Cute Secretary Stickers`, country: `US`, sales: 123, counts: 1, shareAmount: 123, rate: 35, revPreTax: 43, vat: 0, revShare: 43, comp: `N` },
+      { month: `2026.01`, from: `2026.01.01`, to: `2026.01.31`, type: `Emoji`, itemId: `445945`, title: `Little Fox Chenyan! Super Daily Stickers`, country: `US`, sales: 123, counts: 1, shareAmount: 123, rate: 35, revPreTax: 43, vat: 0, revShare: 43, comp: `N` },
+      { month: `2026.01`, from: `2026.01.01`, to: `2026.01.31`, type: `Emoji`, itemId: `445946`, title: `Little Fox Chennyan! Greeting Stickers`, country: `US`, sales: 123, counts: 1, shareAmount: 123, rate: 35, revPreTax: 43, vat: 0, revShare: 43, comp: `N` },
+      { month: `2026.01`, from: `2026.01.01`, to: `2026.01.31`, type: `Emoji`, itemId: `446040`, title: `Little Fox Lover! Greeting Stickers`, country: `TW`, sales: 123, counts: 1, shareAmount: 123, rate: 35, revPreTax: 43, vat: 0, revShare: 43, comp: `N` },
+      { month: `2026.01`, from: `2026.01.01`, to: `2026.01.31`, type: `Sticker`, itemId: `42291817`, title: `Little Fox Girl - Super Practical`, country: `TW`, sales: 88, counts: 1, shareAmount: 88, rate: 35, revPreTax: 31, vat: 0, revShare: 31, comp: `N` },
+
+      // 2026.02 - 5 rows
+      { month: `2026.02`, from: `2026.02.01`, to: `2026.02.28`, type: `Emoji`, itemId: `445866`, title: `Chubby Pomeranian! Greeting Stickers`, country: `TW`, sales: 123, counts: 1, shareAmount: 123, rate: 35, revPreTax: 43, vat: 0, revShare: 43, comp: `N` },
+      { month: `2026.02`, from: `2026.02.01`, to: `2026.02.28`, type: `Emoji`, itemId: `449643`, title: `Cream Ragdoll Cat! Group Buy Stickers`, country: `TW`, sales: 123, counts: 1, shareAmount: 123, rate: 35, revPreTax: 43, vat: 0, revShare: 43, comp: `N` },
+      { month: `2026.02`, from: `2026.02.01`, to: `2026.02.28`, type: `Sticker`, itemId: `42192188`, title: `Overworked Catgirl - Office Life Edition`, country: `TW`, sales: 146, counts: 1, shareAmount: 146, rate: 35, revPreTax: 51, vat: 0, revShare: 51, comp: `N` },
+      { month: `2026.02`, from: `2026.02.01`, to: `2026.02.28`, type: `Sticker`, itemId: `43214386`, title: `Nuwa Goddess - Super Practical`, country: `TW`, sales: 88, counts: 1, shareAmount: 88, rate: 35, revPreTax: 31, vat: 0, revShare: 31, comp: `N` },
+      { month: `2026.02`, from: `2026.02.01`, to: `2026.02.28`, type: `Sticker`, itemId: `43215865`, title: `Nuwa Goddess - Holiday Edition`, country: `TW`, sales: 88, counts: 1, shareAmount: 88, rate: 35, revPreTax: 31, vat: 0, revShare: 31, comp: `N` },
+
+      // 2026.03 - 10 rows
+      { month: `2026.03`, from: `2026.03.01`, to: `2026.03.31`, type: `Emoji`, itemId: `445507`, title: `Little Fox Girl! Greeting Stickers`, country: `TW`, sales: 123, counts: 1, shareAmount: 123, rate: 35, revPreTax: 43, vat: 0, revShare: 43, comp: `N` },
+      { month: `2026.03`, from: `2026.03.01`, to: `2026.03.31`, type: `Emoji`, itemId: `445866`, title: `Chubby Pomeranian! Greeting Stickers`, country: `TW`, sales: 123, counts: 1, shareAmount: 123, rate: 35, revPreTax: 43, vat: 0, revShare: 43, comp: `N` },
+      { month: `2026.03`, from: `2026.03.01`, to: `2026.03.31`, type: `Emoji`, itemId: `445871`, title: `Chubby Pomeranian! Group Buy Stickers`, country: `TW`, sales: 123, counts: 1, shareAmount: 123, rate: 35, revPreTax: 43, vat: 0, revShare: 43, comp: `N` },
+      { month: `2026.03`, from: `2026.03.01`, to: `2026.03.31`, type: `Emoji`, itemId: `449643`, title: `Cream Ragdoll Cat! Group Buy Stickers`, country: `TW`, sales: 246, counts: 2, shareAmount: 246, rate: 35, revPreTax: 86, vat: 0, revShare: 86, comp: `N` },
+      { month: `2026.03`, from: `2026.03.01`, to: `2026.03.31`, type: `Emoji`, itemId: `467520`, title: `White Raccoon Cat! Greeting Stickers`, country: `PL`, sales: 246, counts: 2, shareAmount: 246, rate: 35, revPreTax: 86, vat: 0, revShare: 86, comp: `N` },
+      { month: `2026.03`, from: `2026.03.01`, to: `2026.03.31`, type: `Emoji`, itemId: `467520`, title: `White Raccoon Cat! Greeting Stickers`, country: `TW`, sales: 123, counts: 1, shareAmount: 123, rate: 35, revPreTax: 43, vat: 0, revShare: 43, comp: `N` },
+      { month: `2026.03`, from: `2026.03.01`, to: `2026.03.31`, type: `Emoji`, itemId: `477659`, title: `Nuwa Goddess! Greeting Stickers`, country: `TW`, sales: 246, counts: 2, shareAmount: 246, rate: 35, revPreTax: 86, vat: 0, revShare: 86, comp: `N` },
+      { month: `2026.03`, from: `2026.03.01`, to: `2026.03.31`, type: `Emoji`, itemId: `479480`, title: `Cute Chibi Text! Super Daily Stickers`, country: `TW`, sales: 2569, counts: 19, shareAmount: 2569, rate: 35, revPreTax: 899, vat: 0, revShare: 899, comp: `N` },
+      { month: `2026.03`, from: `2026.03.01`, to: `2026.03.31`, type: `Emoji`, itemId: `488429`, title: `Mermaid Girl! Greeting Stickers`, country: `TW`, sales: 123, counts: 1, shareAmount: 123, rate: 35, revPreTax: 43, vat: 0, revShare: 43, comp: `N` },
+      { month: `2026.03`, from: `2026.03.01`, to: `2026.03.31`, type: `Emoji`, itemId: `492497`, title: `Cute Chibi Text! Cute Secretary Stickers`, country: `TW`, sales: 246, counts: 2, shareAmount: 246, rate: 35, revPreTax: 86, vat: 0, revShare: 86, comp: `N` },
+
+      // 2026.04 - 10 rows
+      { month: `2026.04`, from: `2026.04.01`, to: `2026.04.30`, type: `Emoji`, itemId: `445946`, title: `Little Fox Chennyan! Greeting Stickers`, country: `TW`, sales: 200, counts: 1, shareAmount: 200, rate: 35, revPreTax: 70, vat: 0, revShare: 70, comp: `N` },
+      { month: `2026.04`, from: `2026.04.01`, to: `2026.04.30`, type: `Emoji`, itemId: `449643`, title: `Cream Ragdoll Cat! Group Buy Stickers`, country: `TW`, sales: 123, counts: 1, shareAmount: 123, rate: 35, revPreTax: 43, vat: 0, revShare: 43, comp: `N` },
+      { month: `2026.04`, from: `2026.04.01`, to: `2026.04.30`, type: `Emoji`, itemId: `467283`, title: `White Raccoon Cat! Group Buy Stickers`, country: `TW`, sales: 493, counts: 4, shareAmount: 493, rate: 35, revPreTax: 173, vat: 0, revShare: 173, comp: `N` },
+      { month: `2026.04`, from: `2026.04.01`, to: `2026.04.30`, type: `Emoji`, itemId: `467520`, title: `White Raccoon Cat! Greeting Stickers`, country: `TW`, sales: 123, counts: 1, shareAmount: 123, rate: 35, revPreTax: 43, vat: 0, revShare: 43, comp: `N` },
+      { month: `2026.04`, from: `2026.04.01`, to: `2026.04.30`, type: `Emoji`, itemId: `479480`, title: `Cute Chibi Text! Super Daily Stickers`, country: `TW`, sales: 1835, counts: 13, shareAmount: 1835, rate: 35, revPreTax: 642, vat: 0, revShare: 642, comp: `N` },
+      { month: `2026.04`, from: `2026.04.01`, to: `2026.04.30`, type: `Emoji`, itemId: `488211`, title: `Mermaid Xiaoyue! Group Buy Stickers`, country: `TW`, sales: 370, counts: 3, shareAmount: 370, rate: 35, revPreTax: 130, vat: 0, revShare: 130, comp: `N` },
+      { month: `2026.04`, from: `2026.04.01`, to: `2026.04.30`, type: `Emoji`, itemId: `488429`, title: `Mermaid Girl! Greeting Stickers`, country: `TW`, sales: 123, counts: 1, shareAmount: 123, rate: 35, revPreTax: 43, vat: 0, revShare: 43, comp: `N` },
+      { month: `2026.04`, from: `2026.04.01`, to: `2026.04.30`, type: `Emoji`, itemId: `492497`, title: `Cute Chibi Text! Cute Secretary Stickers`, country: `TW`, sales: 1140, counts: 8, shareAmount: 1140, rate: 35, revPreTax: 399, vat: 0, revShare: 399, comp: `N` },
+      { month: `2026.04`, from: `2026.04.01`, to: `2026.04.30`, type: `Emoji`, itemId: `499643`, title: `Butcher Girl Changyu! Greeting Stickers`, country: `TW`, sales: 246, counts: 2, shareAmount: 246, rate: 35, revPreTax: 86, vat: 0, revShare: 86, comp: `N` },
+      { month: `2026.04`, from: `2026.04.01`, to: `2026.04.30`, type: `Sticker`, itemId: `43215865`, title: `Nuwa Goddess - Holiday Edition`, country: `TW`, sales: 88, counts: 1, shareAmount: 88, rate: 35, revPreTax: 31, vat: 0, revShare: 31, comp: `N` },
+
+      // 2026.05 - 9 rows
+      { month: `2026.05`, from: `2026.05.01`, to: `2026.05.31`, type: `Emoji`, itemId: `445871`, title: `Chubby Pomeranian! Group Buy Stickers`, country: `TW`, sales: 246, counts: 2, shareAmount: 246, rate: 35, revPreTax: 86, vat: 0, revShare: 86, comp: `N` },
+      { month: `2026.05`, from: `2026.05.01`, to: `2026.05.31`, type: `Emoji`, itemId: `449646`, title: `Cream Ragdoll Cat! Sweet&Loving Stickers`, country: `TH`, sales: 123, counts: 1, shareAmount: 123, rate: 35, revPreTax: 43, vat: 0, revShare: 43, comp: `N` },
+      { month: `2026.05`, from: `2026.05.01`, to: `2026.05.31`, type: `Emoji`, itemId: `449646`, title: `Cream Ragdoll Cat! Sweet&Loving Stickers`, country: `TW`, sales: 123, counts: 1, shareAmount: 123, rate: 35, revPreTax: 43, vat: 0, revShare: 43, comp: `N` },
+      { month: `2026.05`, from: `2026.05.01`, to: `2026.05.31`, type: `Emoji`, itemId: `449701`, title: `Cream Ragdoll Cat! In Love Stickers`, country: `HK`, sales: 123, counts: 1, shareAmount: 123, rate: 35, revPreTax: 43, vat: 0, revShare: 43, comp: `N` },
+      { month: `2026.05`, from: `2026.05.01`, to: `2026.05.31`, type: `Emoji`, itemId: `467283`, title: `White Raccoon Cat! Group Buy Stickers`, country: `TW`, sales: 370, counts: 3, shareAmount: 370, rate: 35, revPreTax: 130, vat: 0, revShare: 130, comp: `N` },
+      { month: `2026.05`, from: `2026.05.01`, to: `2026.05.31`, type: `Emoji`, itemId: `467520`, title: `White Raccoon Cat! Greeting Stickers`, country: `TW`, sales: 123, counts: 1, shareAmount: 123, rate: 35, revPreTax: 43, vat: 0, revShare: 43, comp: `N` },
+      { month: `2026.05`, from: `2026.05.01`, to: `2026.05.31`, type: `Emoji`, itemId: `479480`, title: `Cute Chibi Text! Super Daily Stickers`, country: `TH`, sales: 123, counts: 1, shareAmount: 123, rate: 35, revPreTax: 43, vat: 0, revShare: 43, comp: `N` },
+      { month: `2026.05`, from: `2026.05.01`, to: `2026.05.31`, type: `Emoji`, itemId: `479480`, title: `Cute Chibi Text! Super Daily Stickers`, country: `TW`, sales: 1264, counts: 9, shareAmount: 1264, rate: 35, revPreTax: 442, vat: 0, revShare: 442, comp: `N` },
+      { month: `2026.05`, from: `2026.05.01`, to: `2026.05.31`, type: `Emoji`, itemId: `488429`, title: `Mermaid Girl! Greeting Stickers`, country: `TW`, sales: 246, counts: 2, shareAmount: 246, rate: 35, revPreTax: 86, vat: 0, revShare: 86, comp: `N` },
+
+      // 2026.06 - 5 rows
+      { month: `2026.06`, from: `2026.06.01`, to: `2026.06.30`, type: `Emoji`, itemId: `445507`, title: `Little Fox Girl! Greeting Stickers`, country: `TW`, sales: 123, counts: 1, shareAmount: 123, rate: 35, revPreTax: 43, vat: 0, revShare: 43, comp: `N` },
+      { month: `2026.06`, from: `2026.06.01`, to: `2026.06.30`, type: `Emoji`, itemId: `446040`, title: `Little Fox Lover! Greeting Stickers`, country: `TW`, sales: 123, counts: 1, shareAmount: 123, rate: 35, revPreTax: 43, vat: 0, revShare: 43, comp: `N` },
+      { month: `2026.06`, from: `2026.06.01`, to: `2026.06.30`, type: `Emoji`, itemId: `492497`, title: `Cute Chibi Text! Cute Secretary Stickers`, country: `TW`, sales: 246, counts: 2, shareAmount: 246, rate: 35, revPreTax: 86, vat: 0, revShare: 86, comp: `N` },
+      { month: `2026.06`, from: `2026.06.01`, to: `2026.06.30`, type: `Emoji`, itemId: `499642`, title: `Butcher Girl! Cute Guide Stickers`, country: `TW`, sales: 123, counts: 1, shareAmount: 123, rate: 35, revPreTax: 43, vat: 0, revShare: 43, comp: `N` },
+      { month: `2026.06`, from: `2026.06.01`, to: `2026.06.30`, type: `Sticker`, itemId: `42540389`, title: `Cream Ragdoll Cat - Store Sale`, country: `TW`, sales: 88, counts: 1, shareAmount: 88, rate: 35, revPreTax: 31, vat: 0, revShare: 31, comp: `N` },
+
+      // 2026.07 - 7 rows
+      { month: `2026.07`, from: `2026.07.01`, to: `2026.07.31`, type: `Emoji`, itemId: `445871`, title: `Chubby Pomeranian! Group Buy Stickers`, country: `Premium`, sales: null, counts: null, shareAmount: null, rate: null, revPreTax: null, vat: 0, revShare: 6, comp: `N` },
+      { month: `2026.07`, from: `2026.07.01`, to: `2026.07.31`, type: `Emoji`, itemId: `449643`, title: `Cream Ragdoll Cat! Group Buy Stickers`, country: `TW`, sales: 123, counts: 1, shareAmount: 123, rate: 35, revPreTax: 43, vat: 0, revShare: 43, comp: `N` },
+      { month: `2026.07`, from: `2026.07.01`, to: `2026.07.31`, type: `Emoji`, itemId: `449643`, title: `Cream Ragdoll Cat! Group Buy Stickers`, country: `Premium`, sales: null, counts: null, shareAmount: null, rate: null, revPreTax: null, vat: 0, revShare: 1, comp: `N` },
+      { month: `2026.07`, from: `2026.07.01`, to: `2026.07.31`, type: `Emoji`, itemId: `467283`, title: `White Raccoon Cat! Group Buy Stickers`, country: `TW`, sales: 455, counts: 3, shareAmount: 455, rate: 35, revPreTax: 159, vat: 0, revShare: 159, comp: `N` },
+      { month: `2026.07`, from: `2026.07.01`, to: `2026.07.31`, type: `Emoji`, itemId: `467520`, title: `White Raccoon Cat! Greeting Stickers`, country: `TW`, sales: 123, counts: 1, shareAmount: 123, rate: 35, revPreTax: 43, vat: 0, revShare: 43, comp: `N` },
+      { month: `2026.07`, from: `2026.07.01`, to: `2026.07.31`, type: `Emoji`, itemId: `477659`, title: `Nuwa Goddess! Greeting Stickers`, country: `TW`, sales: 123, counts: 1, shareAmount: 123, rate: 35, revPreTax: 43, vat: 0, revShare: 43, comp: `N` },
+      { month: `2026.07`, from: `2026.07.01`, to: `2026.07.31`, type: `Emoji`, itemId: `479480`, title: `Cute Chibi Text! Super Daily Stickers`, country: `TW`, sales: 246, counts: 2, shareAmount: 246, rate: 35, revPreTax: 86, vat: 0, revShare: 86, comp: `N` },
+
+      // 2026.08 - 15 rows
+      { month: `2026.08`, from: `2026.08.01`, to: `2026.08.31`, type: `Emoji`, itemId: `445462`, title: `Little Fox Girl! Super Daily Stickers`, country: `Premium`, sales: null, counts: null, shareAmount: null, rate: null, revPreTax: null, vat: 0, revShare: 1, comp: `N` },
+      { month: `2026.08`, from: `2026.08.01`, to: `2026.08.31`, type: `Emoji`, itemId: `445871`, title: `Chubby Pomeranian! Group Buy Stickers`, country: `Premium`, sales: null, counts: null, shareAmount: null, rate: null, revPreTax: null, vat: 0, revShare: 3, comp: `N` },
+      { month: `2026.08`, from: `2026.08.01`, to: `2026.08.31`, type: `Emoji`, itemId: `445940`, title: `Chibi Fox Girl Cute Secretary Stickers`, country: `TW`, sales: 210, counts: 1, shareAmount: 210, rate: 35, revPreTax: 74, vat: 0, revShare: 74, comp: `N` },
+      { month: `2026.08`, from: `2026.08.01`, to: `2026.08.31`, type: `Emoji`, itemId: `449643`, title: `Cream Ragdoll Cat! Group Buy Stickers`, country: `Premium`, sales: null, counts: null, shareAmount: null, rate: null, revPreTax: null, vat: 0, revShare: 1, comp: `N` },
+      { month: `2026.08`, from: `2026.08.01`, to: `2026.08.31`, type: `Emoji`, itemId: `467283`, title: `White Raccoon Cat! Group Buy Stickers`, country: `TW`, sales: 123, counts: 1, shareAmount: 123, rate: 35, revPreTax: 43, vat: 0, revShare: 43, comp: `N` },
+      { month: `2026.08`, from: `2026.08.01`, to: `2026.08.31`, type: `Emoji`, itemId: `477606`, title: `Nuwa Goddess! Group Buy Stickers`, country: `TW`, sales: 123, counts: 1, shareAmount: 123, rate: 35, revPreTax: 43, vat: 0, revShare: 43, comp: `N` },
+      { month: `2026.08`, from: `2026.08.01`, to: `2026.08.31`, type: `Emoji`, itemId: `479480`, title: `Cute Chibi Text! Super Daily Stickers`, country: `TW`, sales: 576, counts: 4, shareAmount: 576, rate: 35, revPreTax: 202, vat: 0, revShare: 202, comp: `N` },
+      { month: `2026.08`, from: `2026.08.01`, to: `2026.08.31`, type: `Emoji`, itemId: `479488`, title: `Cute Chibi Text! Greeting Stickers`, country: `JP`, sales: 149, counts: 1, shareAmount: 135, rate: 35, revPreTax: 47, vat: 0, revShare: 47, comp: `N` },
+      { month: `2026.08`, from: `2026.08.01`, to: `2026.08.31`, type: `Emoji`, itemId: `492497`, title: `Cute Chibi Text! Cute Secretary Stickers`, country: `TW`, sales: 370, counts: 3, shareAmount: 370, rate: 35, revPreTax: 130, vat: 0, revShare: 130, comp: `N` },
+      { month: `2026.08`, from: `2026.08.01`, to: `2026.08.31`, type: `Emoji`, itemId: `499642`, title: `Butcher Girl! Cute Guide Stickers`, country: `TW`, sales: 123, counts: 1, shareAmount: 123, rate: 35, revPreTax: 43, vat: 0, revShare: 43, comp: `N` },
+      { month: `2026.08`, from: `2026.08.01`, to: `2026.08.31`, type: `Sticker`, itemId: `42261714`, title: `Overworked Catgirl - Holiday Edition`, country: `TW`, sales: 123, counts: 1, shareAmount: 123, rate: 35, revPreTax: 43, vat: 0, revShare: 43, comp: `N` },
+      { month: `2026.08`, from: `2026.08.01`, to: `2026.08.31`, type: `Sticker`, itemId: `42313136`, title: `Little Fox Girl - Holiday Edition`, country: `TW`, sales: 123, counts: 1, shareAmount: 123, rate: 35, revPreTax: 43, vat: 0, revShare: 43, comp: `N` },
+      { month: `2026.08`, from: `2026.08.01`, to: `2026.08.31`, type: `Sticker`, itemId: `42458921`, title: `Little An-Ge - Stock Trading`, country: `TW`, sales: 123, counts: 1, shareAmount: 123, rate: 35, revPreTax: 43, vat: 0, revShare: 43, comp: `N` },
+      { month: `2026.08`, from: `2026.08.01`, to: `2026.08.31`, type: `Sticker`, itemId: `42540389`, title: `Cream Ragdoll Cat - Store Sale`, country: `Premium`, sales: null, counts: null, shareAmount: null, rate: null, revPreTax: null, vat: 0, revShare: 1, comp: `N` },
+      { month: `2026.08`, from: `2026.08.01`, to: `2026.08.31`, type: `Sticker`, itemId: `43215865`, title: `Nuwa Goddess - Holiday Edition`, country: `TW`, sales: 123, counts: 1, shareAmount: 123, rate: 35, revPreTax: 43, vat: 0, revShare: 43, comp: `N` },
+
+      // 2026.09 - 12 rows
+      { month: `2026.09`, from: `2026.09.01`, to: `2026.09.30`, type: `Emoji`, itemId: `444772`, title: `Little An-Ge! Office Life Stickers`, country: `TW`, sales: 123, counts: 1, shareAmount: 123, rate: 35, revPreTax: 43, vat: 0, revShare: 43, comp: `N` },
+      { month: `2026.09`, from: `2026.09.01`, to: `2026.09.30`, type: `Emoji`, itemId: `445462`, title: `Little Fox Girl! Super Daily Stickers`, country: `Premium`, sales: null, counts: null, shareAmount: null, rate: null, revPreTax: null, vat: 0, revShare: 1, comp: `N` },
+      { month: `2026.09`, from: `2026.09.01`, to: `2026.09.30`, type: `Emoji`, itemId: `445871`, title: `Chubby Pomeranian! Group Buy Stickers`, country: `Premium`, sales: null, counts: null, shareAmount: null, rate: null, revPreTax: null, vat: 0, revShare: 5, comp: `N` },
+      { month: `2026.09`, from: `2026.09.01`, to: `2026.09.30`, type: `Emoji`, itemId: `446043`, title: `Little Fox Lover! Cute Guide Stickers`, country: `Premium`, sales: null, counts: null, shareAmount: null, rate: null, revPreTax: null, vat: 0, revShare: 2, comp: `N` },
+      { month: `2026.09`, from: `2026.09.01`, to: `2026.09.30`, type: `Emoji`, itemId: `449643`, title: `Cream Ragdoll Cat! Group Buy Stickers`, country: `Premium`, sales: null, counts: null, shareAmount: null, rate: null, revPreTax: null, vat: 0, revShare: 1, comp: `N` },
+      { month: `2026.09`, from: `2026.09.01`, to: `2026.09.30`, type: `Emoji`, itemId: `449701`, title: `Cream Ragdoll Cat! In Love Stickers`, country: `Premium`, sales: null, counts: null, shareAmount: null, rate: null, revPreTax: null, vat: 0, revShare: 1, comp: `N` },
+      { month: `2026.09`, from: `2026.09.01`, to: `2026.09.30`, type: `Emoji`, itemId: `467283`, title: `White Raccoon Cat! Group Buy Stickers`, country: `Premium`, sales: null, counts: null, shareAmount: null, rate: null, revPreTax: null, vat: 0, revShare: 3, comp: `N` },
+      { month: `2026.09`, from: `2026.09.01`, to: `2026.09.30`, type: `Emoji`, itemId: `468090`, title: `Little Fox Chennyan! Group Buy Stickers`, country: `Premium`, sales: null, counts: null, shareAmount: null, rate: null, revPreTax: null, vat: 0, revShare: 1, comp: `N` },
+      { month: `2026.09`, from: `2026.09.01`, to: `2026.09.30`, type: `Emoji`, itemId: `479480`, title: `Cute Chibi Text! Super Daily Stickers`, country: `Premium`, sales: null, counts: null, shareAmount: null, rate: null, revPreTax: null, vat: 0, revShare: 1, comp: `N` },
+      { month: `2026.09`, from: `2026.09.01`, to: `2026.09.30`, type: `Emoji`, itemId: `492497`, title: `Cute Chibi Text! Cute Secretary Stickers`, country: `TW`, sales: 246, counts: 2, shareAmount: 246, rate: 35, revPreTax: 86, vat: 0, revShare: 86, comp: `N` },
+      { month: `2026.09`, from: `2026.09.01`, to: `2026.09.30`, type: `Sticker`, itemId: `42381905`, title: `Chubby Pomeranian - Holiday Edition`, country: `TW`, sales: 123, counts: 1, shareAmount: 123, rate: 35, revPreTax: 43, vat: 0, revShare: 43, comp: `N` },
+      { month: `2026.09`, from: `2026.09.01`, to: `2026.09.30`, type: `Sticker`, itemId: `43204148`, title: `Overworked Catgirl - Daily Edition`, country: `TH`, sales: 176, counts: 1, shareAmount: 176, rate: 35, revPreTax: 62, vat: 0, revShare: 62, comp: `N` },
+
+      // 2026.10 - 17 rows
+      { month: `2026.10`, from: `2026.10.01`, to: `2026.10.31`, type: `Emoji`, itemId: `445871`, title: `Chubby Pomeranian! Group Buy Stickers`, country: `Premium`, sales: null, counts: null, shareAmount: null, rate: null, revPreTax: null, vat: 0, revShare: 7, comp: `N` },
+      { month: `2026.10`, from: `2026.10.01`, to: `2026.10.31`, type: `Emoji`, itemId: `445940`, title: `Chibi Fox Girl Cute Secretary Stickers`, country: `Premium`, sales: null, counts: null, shareAmount: null, rate: null, revPreTax: null, vat: 0, revShare: 1, comp: `N` },
+      { month: `2026.10`, from: `2026.10.01`, to: `2026.10.31`, type: `Emoji`, itemId: `446040`, title: `Little Fox Lover! Greeting Stickers`, country: `Premium`, sales: null, counts: null, shareAmount: null, rate: null, revPreTax: null, vat: 0, revShare: 2, comp: `N` },
+      { month: `2026.10`, from: `2026.10.01`, to: `2026.10.31`, type: `Emoji`, itemId: `446043`, title: `Little Fox Lover! Cute Guide Stickers`, country: `Premium`, sales: null, counts: null, shareAmount: null, rate: null, revPreTax: null, vat: 0, revShare: 1, comp: `N` },
+      { month: `2026.10`, from: `2026.10.01`, to: `2026.10.31`, type: `Emoji`, itemId: `449643`, title: `Cream Ragdoll Cat! Group Buy Stickers`, country: `TW`, sales: 123, counts: 1, shareAmount: 123, rate: 35, revPreTax: 43, vat: 0, revShare: 43, comp: `N` },
+      { month: `2026.10`, from: `2026.10.01`, to: `2026.10.31`, type: `Emoji`, itemId: `449643`, title: `Cream Ragdoll Cat! Group Buy Stickers`, country: `Premium`, sales: null, counts: null, shareAmount: null, rate: null, revPreTax: null, vat: 0, revShare: 1, comp: `N` },
+      { month: `2026.10`, from: `2026.10.01`, to: `2026.10.31`, type: `Emoji`, itemId: `467283`, title: `White Raccoon Cat! Group Buy Stickers`, country: `TW`, sales: 123, counts: 1, shareAmount: 123, rate: 35, revPreTax: 43, vat: 0, revShare: 43, comp: `N` },
+      { month: `2026.10`, from: `2026.10.01`, to: `2026.10.31`, type: `Emoji`, itemId: `467283`, title: `White Raccoon Cat! Group Buy Stickers`, country: `Premium`, sales: null, counts: null, shareAmount: null, rate: null, revPreTax: null, vat: 0, revShare: 4, comp: `N` },
+      { month: `2026.10`, from: `2026.10.01`, to: `2026.10.31`, type: `Emoji`, itemId: `467520`, title: `White Raccoon Cat! Greeting Stickers`, country: `Premium`, sales: null, counts: null, shareAmount: null, rate: null, revPreTax: null, vat: 0, revShare: 1, comp: `N` },
+      { month: `2026.10`, from: `2026.10.01`, to: `2026.10.31`, type: `Emoji`, itemId: `477606`, title: `Nuwa Goddess! Group Buy Stickers`, country: `Premium`, sales: null, counts: null, shareAmount: null, rate: null, revPreTax: null, vat: 0, revShare: 1, comp: `N` },
+      { month: `2026.10`, from: `2026.10.01`, to: `2026.10.31`, type: `Emoji`, itemId: `479480`, title: `Cute Chibi Text! Super Daily Stickers`, country: `Premium`, sales: null, counts: null, shareAmount: null, rate: null, revPreTax: null, vat: 0, revShare: 2, comp: `N` },
+      { month: `2026.10`, from: `2026.10.01`, to: `2026.10.31`, type: `Emoji`, itemId: `488211`, title: `Mermaid Xiaoyue! Group Buy Stickers`, country: `Premium`, sales: null, counts: null, shareAmount: null, rate: null, revPreTax: null, vat: 0, revShare: 1, comp: `N` },
+      { month: `2026.10`, from: `2026.10.01`, to: `2026.10.31`, type: `Emoji`, itemId: `492497`, title: `Cute Chibi Text! Cute Secretary Stickers`, country: `Premium`, sales: null, counts: null, shareAmount: null, rate: null, revPreTax: null, vat: 0, revShare: 3, comp: `N` },
+      { month: `2026.10`, from: `2026.10.01`, to: `2026.10.31`, type: `Sticker`, itemId: `43215865`, title: `Nuwa Goddess - Holiday Edition`, country: `TW`, sales: 123, counts: 1, shareAmount: 123, rate: 35, revPreTax: 43, vat: 0, revShare: 43, comp: `N` },
+      { month: `2026.10`, from: `2026.10.01`, to: `2026.10.31`, type: `Sticker`, itemId: `43215865`, title: `Nuwa Goddess - Holiday Edition`, country: `Premium`, sales: null, counts: null, shareAmount: null, rate: null, revPreTax: null, vat: 0, revShare: 1, comp: `N` },
+      { month: `2026.10`, from: `2026.10.01`, to: `2026.10.31`, type: `Sticker`, itemId: `47871351`, title: `Wenchang Emperor- Holiday Edition`, country: `TW`, sales: 123, counts: 1, shareAmount: 123, rate: 35, revPreTax: 43, vat: 0, revShare: 43, comp: `N` },
+      { month: `2026.10`, from: `2026.10.01`, to: `2026.10.31`, type: `Sticker`, itemId: `48325919`, title: `Moon Palace Goddess - Super Practical`, country: `TW`, sales: 370, counts: 3, shareAmount: 370, rate: 35, revPreTax: 130, vat: 0, revShare: 130, comp: `N` }
+    ];
+
+    const MONTHS = [
+      `2025.12`, `2026.01`, `2026.02`, `2026.03`, `2026.04`,
+      `2026.05`, `2026.06`, `2026.07`, `2026.08`, `2026.09`, `2026.10`
+    ];
+
+    function classifyIP(title) {
+      const t = title.toLowerCase();
+      if (t.includes(`an-ge`)) return `小安哥 (An-Ge)`;
+      if (t.includes(`pomeranian`)) return `胖博美 (Pomeranian)`;
+      if (t.includes(`fox`) || t.includes(`chenyan`) || t.includes(`chennyan`)) return `小狐狸 (Little Fox)`;
+      if (t.includes(`nuwa`)) return `女媧娘娘 (Nuwa)`;
+      if (t.includes(`chibi text`)) return `Q版文字 (Chibi Text)`;
+      if (t.includes(`raccoon cat`)) return `白浣熊貓 (Raccoon Cat)`;
+      if (t.includes(`ragdoll cat`)) return `奶油布偶貓 (Ragdoll Cat)`;
+      if (t.includes(`mermaid`)) return `人魚少女 (Mermaid)`;
+      if (t.includes(`catgirl`)) return `加班貓娘 (Catgirl)`;
+      return `其他原創角色 (肉販/文昌/月宮)`;
+    }
+
+    const LEDGER_DATA = RAW_ROWS.map(function (row, idx) {
+      return {
+        id: idx + 1,
+        month: row.month,
+        from: row.from,
+        to: row.to,
+        type: row.type,
+        itemId: row.itemId,
+        title: row.title,
+        ip: classifyIP(row.title),
+        country: row.country,
+        sales: row.sales,
+        counts: row.counts,
+        shareAmount: row.shareAmount,
+        rate: row.rate,
+        revPreTax: row.revPreTax,
+        vat: row.vat,
+        revShare: row.revShare,
+        comp: row.comp
+      };
+    });
+
+    // =========================================================================
+    // 2. APPLICATION STATE & CSS PALETTE HELPERS
+    // =========================================================================
+    const appState = {
+      currency: `JPY`,
+      fxRate: 0.21,
+      activeTab: `overview`,
+      trendMode: `total`,
+      selectedDrillMonth: null,
+      selectedIp: `Q版文字 (Chibi Text)`,
+      trajectoryMode: `ip`,
+      trajectoryTarget: `Q版文字 (Chibi Text)`,
+      matrixGranularity: `item`,
+      sortCol: `month`,
+      sortDir: `desc`,
+      filters: {
+        search: ``,
+        month: `ALL`,
+        type: `ALL`,
+        ip: `ALL`,
+        country: `ALL`
+      }
+    };
+
+    const chartInstances = {
+      monthlyTrend: null,
+      typeShare: null,
+      countryDist: null,
+      ipPie: null,
+      trajectory: null,
+      matrix: null
+    };
+
+    function cssVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    function getSeriesColors() {
+      return [
+        cssVar(`--data-1`),
+        cssVar(`--data-2`),
+        cssVar(`--data-3`),
+        cssVar(`--data-4`),
+        cssVar(`--data-5`),
+        cssVar(`--data-6`),
+        cssVar(`--data-7`),
+        cssVar(`--data-8`),
+        cssVar(`--data-9`),
+        cssVar(`--data-10`)
+      ];
+    }
+
+    function convertAmount(jpyValue) {
+      if (jpyValue === null || jpyValue === undefined) return null;
+      if (appState.currency === `JPY`) return jpyValue;
+      return jpyValue * appState.fxRate;
+    }
+
+    function formatCurrency(jpyValue, decimals) {
+      if (jpyValue === null || jpyValue === undefined) return `—`;
+      const val = convertAmount(jpyValue);
+      const d = typeof decimals === `number` ? decimals : (appState.currency === `JPY` ? 0 : 1);
+      const symbol = appState.currency === `JPY` ? `¥` : `NT$`;
+      return symbol + val.toLocaleString(`zh-TW`, {
+        minimumFractionDigits: d,
+        maximumFractionDigits: d
+      });
+    }
+
+    function formatNumber(val) {
+      if (val === null || val === undefined) return `—`;
+      return val.toLocaleString(`zh-TW`);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, `&amp;`)
+        .replace(/</g, `&lt;`)
+        .replace(/>/g, `&gt;`)
+        .replace(/"/g, `&quot;`);
+    }
+
+    function countryLabel(code) {
+      const map = {
+        TW: `TW 台灣`,
+        HK: `HK 香港`,
+        US: `US 美國`,
+        TH: `TH 泰國`,
+        PL: `PL 波蘭`,
+        JP: `JP 日本`,
+        Premium: `Premium 超值方案`
+      };
+      return map[code] || code;
+    }
+
+    // =========================================================================
+    // 3. DATA AGGREGATIONS
+    // =========================================================================
+    function computeAggregations() {
+      let totalRevShare = 0;
+      let totalSales = 0;
+      let totalCounts = 0;
+      let premiumRev = 0;
+      let retailRev = 0;
+
+      const byMonth = {};
+      MONTHS.forEach(function (m) {
+        byMonth[m] = {
+          month: m,
+          revShare: 0,
+          sales: 0,
+          counts: 0,
+          emojiRev: 0,
+          stickerRev: 0,
+          premiumRev: 0,
+          rows: 0
+        };
+      });
+
+      const byType = {
+        Emoji: { type: `Emoji`, revShare: 0, sales: 0, counts: 0, items: new Set() },
+        Sticker: { type: `Sticker`, revShare: 0, sales: 0, counts: 0, items: new Set() }
+      };
+
+      const byCountry = {};
+      const byItem = {};
+      const byIp = {};
+
+      LEDGER_DATA.forEach(function (r) {
+        totalRevShare += r.revShare;
+        totalSales += (r.sales || 0);
+        totalCounts += (r.counts || 0);
+        if (r.country === `Premium`) {
+          premiumRev += r.revShare;
+        } else {
+          retailRev += r.revShare;
+        }
+
+        const mObj = byMonth[r.month];
+        if (mObj) {
+          mObj.revShare += r.revShare;
+          mObj.sales += (r.sales || 0);
+          mObj.counts += (r.counts || 0);
+          mObj.rows += 1;
+          if (r.type === `Emoji`) mObj.emojiRev += r.revShare;
+          if (r.type === `Sticker`) mObj.stickerRev += r.revShare;
+          if (r.country === `Premium`) mObj.premiumRev += r.revShare;
+        }
+
+        const tObj = byType[r.type];
+        if (tObj) {
+          tObj.revShare += r.revShare;
+          tObj.sales += (r.sales || 0);
+          tObj.counts += (r.counts || 0);
+          tObj.items.add(r.itemId);
+        }
+
+        if (!byCountry[r.country]) {
+          byCountry[r.country] = { country: r.country, revShare: 0, sales: 0, counts: 0, rows: 0 };
+        }
+        byCountry[r.country].revShare += r.revShare;
+        byCountry[r.country].sales += (r.sales || 0);
+        byCountry[r.country].counts += (r.counts || 0);
+        byCountry[r.country].rows += 1;
+
+        if (!byItem[r.itemId]) {
+          byItem[r.itemId] = {
+            itemId: r.itemId,
+            title: r.title,
+            type: r.type,
+            ip: r.ip,
+            revShare: 0,
+            sales: 0,
+            counts: 0,
+            months: new Set(),
+            countries: new Set(),
+            hasPremium: false,
+            monthlyRev: {},
+            monthlyCounts: {}
+          };
+          MONTHS.forEach(function (m) {
+            byItem[r.itemId].monthlyRev[m] = 0;
+            byItem[r.itemId].monthlyCounts[m] = 0;
+          });
+        }
+        const it = byItem[r.itemId];
+        it.revShare += r.revShare;
+        it.sales += (r.sales || 0);
+        it.counts += (r.counts || 0);
+        it.months.add(r.month);
+        it.countries.add(r.country);
+        if (r.country === `Premium`) it.hasPremium = true;
+        it.monthlyRev[r.month] += r.revShare;
+        it.monthlyCounts[r.month] += (r.counts || 0);
+
+        if (!byIp[r.ip]) {
+          byIp[r.ip] = {
+            ip: r.ip,
+            revShare: 0,
+            sales: 0,
+            counts: 0,
+            items: new Set(),
+            months: new Set(),
+            countries: new Set(),
+            hasPremium: false,
+            monthlyRev: {},
+            monthlyCounts: {},
+            topItemTitle: ``,
+            topItemRev: -1
+          };
+          MONTHS.forEach(function (m) {
+            byIp[r.ip].monthlyRev[m] = 0;
+            byIp[r.ip].monthlyCounts[m] = 0;
+          });
+        }
+        const ipObj = byIp[r.ip];
+        ipObj.revShare += r.revShare;
+        ipObj.sales += (r.sales || 0);
+        ipObj.counts += (r.counts || 0);
+        ipObj.items.add(r.itemId);
+        ipObj.months.add(r.month);
+        ipObj.countries.add(r.country);
+        if (r.country === `Premium`) ipObj.hasPremium = true;
+        ipObj.monthlyRev[r.month] += r.revShare;
+        ipObj.monthlyCounts[r.month] += (r.counts || 0);
+      });
+
+      const itemsList = Object.values(byItem).sort(function (a, b) {
+        return b.revShare - a.revShare;
+      });
+
+      itemsList.forEach(function (it) {
+        const ipObj = byIp[it.ip];
+        if (ipObj && it.revShare > ipObj.topItemRev) {
+          ipObj.topItemRev = it.revShare;
+          ipObj.topItemTitle = it.title;
+        }
+      });
+
+      const ipList = Object.values(byIp).sort(function (a, b) {
+        return b.revShare - a.revShare;
+      });
+
+      const countryList = Object.values(byCountry).sort(function (a, b) {
+        return b.revShare - a.revShare;
+      });
+
+      const monthList = MONTHS.map(function (m) { return byMonth[m]; });
+      const peakMonth = monthList.slice().sort(function (a, b) {
+        return b.revShare - a.revShare;
+      })[0];
+
+      return {
+        totalRevShare: totalRevShare,
+        totalSales: totalSales,
+        totalCounts: totalCounts,
+        premiumRev: premiumRev,
+        retailRev: retailRev,
+        uniqueItems: itemsList.length,
+        monthList: monthList,
+        peakMonth: peakMonth,
+        byType: byType,
+        countryList: countryList,
+        itemsList: itemsList,
+        byItem: byItem,
+        ipList: ipList,
+        byIp: byIp
+      };
+    }
+
+    const AGG = computeAggregations();
+
+    // =========================================================================
+    // 4. GLOBAL INTERACTIONS (CURRENCY, TABS, CHART CONTROLS)
+    // =========================================================================
+    function setCurrency(curr) {
+      appState.currency = curr;
+      const btnJpy = document.getElementById(`btn-curr-jpy`);
+      const btnTwd = document.getElementById(`btn-curr-twd`);
+      if (btnJpy) btnJpy.classList.toggle(`active`, curr === `JPY`);
+      if (btnTwd) btnTwd.classList.toggle(`active`, curr === `TWD`);
+      refreshAllViews();
+    }
+
+    function updateFxRate(rawVal) {
+      const parsed = parseFloat(rawVal);
+      if (!isNaN(parsed) && parsed > 0) {
+        appState.fxRate = parsed;
+        if (appState.currency === `TWD`) {
+          refreshAllViews();
+        }
+      }
+    }
+
+    function switchTab(tabKey) {
+      appState.activeTab = tabKey;
+      const tabs = [`overview`, `portfolio`, `ledger`];
+      tabs.forEach(function (t) {
+        const btn = document.getElementById(`tab-btn-` + t);
+        const panel = document.getElementById(`panel-` + t);
+        const isActive = t === tabKey;
+        if (btn) {
+          btn.classList.toggle(`active`, isActive);
+          btn.setAttribute(`aria-selected`, isActive ? `true` : `false`);
+        }
+        if (panel) {
+          panel.classList.toggle(`active`, isActive);
+        }
+      });
+      if (tabKey === `overview`) {
+        renderOverviewCharts();
+      } else if (tabKey === `portfolio`) {
+        renderPortfolioCharts();
+      }
+    }
+
+    function setTrendMode(mode) {
+      appState.trendMode = mode;
+      const btnTotal = document.getElementById(`btn-trend-total`);
+      const btnSplit = document.getElementById(`btn-trend-split`);
+      if (btnTotal) btnTotal.classList.toggle(`active`, mode === `total`);
+      if (btnSplit) btnSplit.classList.toggle(`active`, mode === `split`);
+      renderMonthlyTrendChart();
+    }
+
+    function selectIpForPortfolio(ipName) {
+      appState.selectedIp = ipName;
+      appState.trajectoryMode = `ip`;
+      appState.trajectoryTarget = ipName;
+      const badge = document.getElementById(`ip-selected-badge`);
+      if (badge) badge.textContent = `目前追蹤：` + ipName;
+      const btnIp = document.getElementById(`btn-traj-ip`);
+      const btnItem = document.getElementById(`btn-traj-item`);
+      if (btnIp) btnIp.classList.add(`active`);
+      if (btnItem) btnItem.classList.remove(`active`);
+      populateTrajectorySelect();
+      renderIpLeaderboard();
+      renderTrajectoryView();
+    }
+
+    function inspectItemFromTop10(itemId) {
+      appState.trajectoryMode = `item`;
+      appState.trajectoryTarget = itemId;
+      switchTab(`portfolio`);
+      const btnIp = document.getElementById(`btn-traj-ip`);
+      const btnItem = document.getElementById(`btn-traj-item`);
+      if (btnIp) btnIp.classList.remove(`active`);
+      if (btnItem) btnItem.classList.add(`active`);
+      populateTrajectorySelect();
+      renderTrajectoryView();
+    }
+
+    function setTrajectoryMode(mode) {
+      appState.trajectoryMode = mode;
+      const btnIp = document.getElementById(`btn-traj-ip`);
+      const btnItem = document.getElementById(`btn-traj-item`);
+      if (btnIp) btnIp.classList.toggle(`active`, mode === `ip`);
+      if (btnItem) btnItem.classList.toggle(`active`, mode === `item`);
+      if (mode === `ip`) {
+        appState.trajectoryTarget = appState.selectedIp;
+      } else {
+        appState.trajectoryTarget = AGG.itemsList[0].itemId;
+      }
+      populateTrajectorySelect();
+      renderTrajectoryView();
+    }
+
+    function onTrajectoryTargetChange(val) {
+      appState.trajectoryTarget = val;
+      if (appState.trajectoryMode === `ip`) {
+        appState.selectedIp = val;
+        const badge = document.getElementById(`ip-selected-badge`);
+        if (badge) badge.textContent = `目前追蹤：` + val;
+        renderIpLeaderboard();
+      }
+      renderTrajectoryView();
+    }
+
+    function setMatrixGranularity(gran) {
+      appState.matrixGranularity = gran;
+      const btnItem = document.getElementById(`btn-matrix-item`);
+      const btnIp = document.getElementById(`btn-matrix-ip`);
+      if (btnItem) btnItem.classList.toggle(`active`, gran === `item`);
+      if (btnIp) btnIp.classList.toggle(`active`, gran === `ip`);
+      renderMatrixChart();
+    }
+
+    // =========================================================================
+    // 5. RENDERING TAB 1: EXECUTIVE OVERVIEW
+    // =========================================================================
+    function renderKpiCards() {
+      const grid = document.getElementById(`kpi-grid`);
+      const note = document.getElementById(`kpi-period-note`);
+      if (note) {
+        const rateInfo = appState.currency === `TWD` ? ` · 匯率 1:${appState.fxRate}` : ``;
+        note.textContent = `統計區間：2025.12 — 2026.10（11 個月）· 幣別：${appState.currency}${rateInfo}`;
+      }
+      if (!grid) return;
+
+      const avgUnitRev = AGG.retailRev / AGG.totalCounts;
+      const premPct = ((AGG.premiumRev / AGG.totalRevShare) * 100).toFixed(1);
+      const peakPct = ((AGG.peakMonth.revShare / AGG.totalRevShare) * 100).toFixed(1);
+
+      const cards = [
+        {
+          label: `總淨收益 (REVENUE SHARE)`,
+          value: formatCurrency(AGG.totalRevShare),
+          tag: `零售 ${formatCurrency(AGG.retailRev)}`,
+          tagCls: `tag-gold`,
+          sub: `Premium 分潤 ${formatCurrency(AGG.premiumRev)} (${premPct}%)`,
+          hero: true
+        },
+        {
+          label: `總零售銷售額 (GROSS SALES)`,
+          value: formatCurrency(AGG.totalSales),
+          tag: `41 款活躍作品`,
+          tagCls: `tag-petrol`,
+          sub: `平均分潤率 35%（日本區含稅調整）`,
+          hero: false
+        },
+        {
+          label: `總零售銷量 (SALES COUNTS)`,
+          value: `${formatNumber(AGG.totalCounts)} 件`,
+          tag: `平均 ${formatCurrency(avgUnitRev, 1)} / 件`,
+          tagCls: `tag-pine`,
+          sub: `不含 Premium 訂閱池微額計次`,
+          hero: false
+        },
+        {
+          label: `月均淨收益 (MONTHLY AVG)`,
+          value: formatCurrency(AGG.totalRevShare / MONTHS.length, 1),
+          tag: `11 個結算月份`,
+          tagCls: `tag-stone`,
+          sub: `月均零售銷量 ${(AGG.totalCounts / MONTHS.length).toFixed(1)} 件`,
+          hero: false
+        },
+        {
+          label: `營運高峰月份 (PEAK MONTH)`,
+          value: `${AGG.peakMonth.month}`,
+          tag: formatCurrency(AGG.peakMonth.revShare),
+          tagCls: `tag-gold`,
+          sub: `單月貢獻 ${peakPct}% 總收益（${AGG.peakMonth.counts} 件）`,
+          hero: false
+        }
+      ];
+
+      grid.innerHTML = cards.map(function (c) {
+        return `
+          <article class="figure-card ${c.hero ? `is-hero` : ``}">
+            <div class="kpi-top">
+              <span class="kpi-label">${escapeHtml(c.label)}</span>
+            </div>
+            <div class="kpi-value">${escapeHtml(c.value)}</div>
+            <div class="kpi-foot">
+              <span class="tag ${c.tagCls}">${escapeHtml(c.tag)}</span>
+              <span>${escapeHtml(c.sub)}</span>
+            </div>
+          </article>
+        `;
+      }).join(``);
+    }
+
+    function renderMonthlyTrendChart() {
+      const canvas = document.getElementById(`chart-monthly-trend`);
+      if (!canvas) return;
+      if (chartInstances.monthlyTrend) {
+        chartInstances.monthlyTrend.destroy();
+      }
+
+      const labels = AGG.monthList.map(function (m) { return m.month; });
+      const countsData = AGG.monthList.map(function (m) { return m.counts; });
+      const c1 = cssVar(`--data-1`);
+      const c2 = cssVar(`--data-2`);
+      const c3 = cssVar(`--data-3`);
+      const gridColor = cssVar(`--outline-variant`);
+      const textColor = cssVar(`--on-surface-variant`);
+      const currUnit = appState.currency === `JPY` ? `JPY (¥)` : `TWD (NT$)`;
+
+      const datasets = [];
+      if (appState.trendMode === `total`) {
+        datasets.push({
+          type: `bar`,
+          label: `月度淨收益 (${currUnit})`,
+          data: AGG.monthList.map(function (m) { return Number(convertAmount(m.revShare).toFixed(1)); }),
+          backgroundColor: c1,
+          borderRadius: 3,
+          yAxisID: `y`
+        });
+      } else {
+        datasets.push({
+          type: `bar`,
+          label: `Emoji 表情貼收益`,
+          data: AGG.monthList.map(function (m) { return Number(convertAmount(m.emojiRev).toFixed(1)); }),
+          backgroundColor: c1,
+          stack: `rev`,
+          borderRadius: 2,
+          yAxisID: `y`
+        });
+        datasets.push({
+          type: `bar`,
+          label: `Sticker 靜態貼圖收益`,
+          data: AGG.monthList.map(function (m) { return Number(convertAmount(m.stickerRev).toFixed(1)); }),
+          backgroundColor: c2,
+          stack: `rev`,
+          borderRadius: 2,
+          yAxisID: `y`
+        });
+      }
+
+      datasets.push({
+        type: `line`,
+        label: `零售銷量 (件數)`,
+        data: countsData,
+        borderColor: appState.trendMode === `total` ? c2 : c3,
+        backgroundColor: appState.trendMode === `total` ? c2 : c3,
+        borderWidth: 2.5,
+        pointRadius: 4,
+        pointHoverRadius: 6,
+        tension: 0.25,
+        yAxisID: `y1`
+      });
+
+      chartInstances.monthlyTrend = new Chart(canvas.getContext(`2d`), {
+        data: { labels: labels, datasets: datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: `index`, intersect: false },
+          onClick: function (_evt, elements) {
+            if (elements && elements.length > 0) {
+              const idx = elements[0].index;
+              const clickedMonth = labels[idx];
+              if (clickedMonth) showMonthDrilldown(clickedMonth);
+            }
+          },
+          plugins: {
+            legend: {
+              position: `top`,
+              align: `start`,
+              labels: { color: cssVar(`--on-surface`), boxWidth: 12, usePointStyle: true }
+            },
+            tooltip: {
+              callbacks: {
+                label: function (ctx) {
+                  if (ctx.dataset.yAxisID === `y1`) {
+                    return `${ctx.dataset.label}: ${ctx.parsed.y} 件`;
+                  }
+                  const sym = appState.currency === `JPY` ? `¥` : `NT$`;
+                  return `${ctx.dataset.label}: ${sym}${ctx.parsed.y.toLocaleString(`zh-TW`)}`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              stacked: appState.trendMode === `split`,
+              grid: { display: false },
+              ticks: { color: textColor }
+            },
+            y: {
+              stacked: appState.trendMode === `split`,
+              position: `left`,
+              title: { display: true, text: `淨收益 (${currUnit})`, color: textColor },
+              grid: { color: gridColor },
+              ticks: {
+                color: textColor,
+                callback: function (v) { return (appState.currency === `JPY` ? `¥` : `NT$`) + v; }
+              }
+            },
+            y1: {
+              position: `right`,
+              title: { display: true, text: `零售銷量 (件)`, color: textColor },
+              grid: { drawOnChartArea: false },
+              ticks: { color: textColor, stepSize: 5 }
+            }
+          }
+        }
+      });
+    }
+
+    function renderTypeShareSection() {
+      const canvas = document.getElementById(`chart-type-share`);
+      const listEl = document.getElementById(`type-breakdown-list`);
+      const emoji = AGG.byType.Emoji;
+      const sticker = AGG.byType.Sticker;
+
+      if (canvas) {
+        if (chartInstances.typeShare) chartInstances.typeShare.destroy();
+        chartInstances.typeShare = new Chart(canvas.getContext(`2d`), {
+          type: `doughnut`,
+          data: {
+            labels: [`Emoji 表情貼`, `Sticker 靜態貼圖`],
+            datasets: [{
+              data: [
+                Number(convertAmount(emoji.revShare).toFixed(1)),
+                Number(convertAmount(sticker.revShare).toFixed(1))
+              ],
+              backgroundColor: [cssVar(`--data-1`), cssVar(`--data-2`)],
+              borderColor: cssVar(`--surface-container-low`),
+              borderWidth: 2
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: `62%`,
+            plugins: {
+              legend: {
+                position: `bottom`,
+                labels: { color: cssVar(`--on-surface`), boxWidth: 12 }
+              },
+              tooltip: {
+                callbacks: {
+                  label: function (ctx) {
+                    const rawJpy = ctx.dataIndex === 0 ? emoji.revShare : sticker.revShare;
+                    const pct = ((rawJpy / AGG.totalRevShare) * 100).toFixed(1);
+                    return `${ctx.label}: ${formatCurrency(rawJpy)} (${pct}%)`;
+                  }
+                }
+              }
+            }
+          }
+        });
+      }
+
+      if (listEl) {
+        const rows = [
+          { label: `Emoji 表情貼`, obj: emoji, tagCls: `tag-petrol` },
+          { label: `Sticker 靜態貼圖`, obj: sticker, tagCls: `tag-gold` }
+        ];
+        listEl.innerHTML = rows.map(function (r) {
+          const pct = ((r.obj.revShare / AGG.totalRevShare) * 100).toFixed(1);
+          return `
+            <div class="channel-row">
+              <div>
+                <span class="tag ${r.tagCls}">${escapeHtml(r.label)}</span>
+                <div class="panel-desc">${r.obj.items.size} 款作品 · 零售 ${r.obj.counts} 件</div>
+              </div>
+              <div class="num" style="font-family: var(--font-label); font-weight: 600;">${escapeHtml(formatCurrency(r.obj.revShare))}</div>
+              <div class="num" style="font-family: var(--font-label); color: var(--on-surface-variant);">${pct}%</div>
+            </div>
+          `;
+        }).join(``);
+      }
+    }
+
+    function renderCountrySection() {
+      const canvas = document.getElementById(`chart-country-dist`);
+      const listEl = document.getElementById(`country-breakdown-list`);
+      const palette = getSeriesColors();
+
+      if (canvas) {
+        if (chartInstances.countryDist) chartInstances.countryDist.destroy();
+        chartInstances.countryDist = new Chart(canvas.getContext(`2d`), {
+          type: `bar`,
+          data: {
+            labels: AGG.countryList.map(function (c) { return countryLabel(c.country); }),
+            datasets: [{
+              label: `淨收益`,
+              data: AGG.countryList.map(function (c) { return Number(convertAmount(c.revShare).toFixed(1)); }),
+              backgroundColor: AGG.countryList.map(function (_, idx) { return palette[idx % palette.length]; }),
+              borderRadius: 3
+            }]
+          },
+          options: {
+            indexAxis: `y`,
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: function (ctx) {
+                    const cObj = AGG.countryList[ctx.dataIndex];
+                    const pct = ((cObj.revShare / AGG.totalRevShare) * 100).toFixed(1);
+                    return `淨收益: ${formatCurrency(cObj.revShare)} (${pct}%)`;
+                  }
+                }
+              }
+            },
+            scales: {
+              x: {
+                grid: { color: cssVar(`--outline-variant`) },
+                ticks: {
+                  color: cssVar(`--on-surface-variant`),
+                  callback: function (v) { return (appState.currency === `JPY` ? `¥` : `NT$`) + v; }
+                }
+              },
+              y: {
+                grid: { display: false },
+                ticks: { color: cssVar(`--on-surface`) }
+              }
+            }
+          }
+        });
+      }
+
+      if (listEl) {
+        listEl.innerHTML = AGG.countryList.map(function (c) {
+          const pct = ((c.revShare / AGG.totalRevShare) * 100).toFixed(1);
+          const countDesc = c.country === `Premium` ? `訂閱池分潤 (${c.rows} 筆)` : `${c.counts} 件`;
+          return `
+            <div class="channel-row">
+              <div>
+                <strong>${escapeHtml(countryLabel(c.country))}</strong>
+                <span class="panel-desc" style="margin-left: var(--space-xs);">${escapeHtml(countDesc)}</span>
+              </div>
+              <div class="num" style="font-family: var(--font-label); font-weight: 600;">${escapeHtml(formatCurrency(c.revShare))}</div>
+              <div class="num" style="font-family: var(--font-label); color: var(--on-surface-variant);">${pct}%</div>
+            </div>
+          `;
+        }).join(``);
+      }
+    }
+
+    function renderTop10Table() {
+      const tbody = document.getElementById(`top10-tbody`);
+      if (!tbody) return;
+      const top10 = AGG.itemsList.slice(0, 10);
+
+      tbody.innerHTML = top10.map(function (it, idx) {
+        const rank = String(idx + 1).padStart(2, `0`);
+        const pct = ((it.revShare / AGG.totalRevShare) * 100).toFixed(1);
+        const typeCls = it.type === `Emoji` ? `tag-petrol` : `tag-gold`;
+        return `
+          <tr class="is-clickable" onclick="inspectItemFromTop10('${it.itemId}')" title="點擊檢視此作品的 11 個月走勢">
+            <td><span class="index-num">${rank}</span></td>
+            <td>
+              <div style="font-weight: 600;">${escapeHtml(it.title)}</div>
+              <div style="font-family: var(--font-label); font-size: var(--label-size); color: var(--on-surface-variant);">ID: ${escapeHtml(it.itemId)} · ${it.months.size} 個活躍月</div>
+            </td>
+            <td><span class="tag ${typeCls}">${escapeHtml(it.type)}</span></td>
+            <td><span class="tag tag-stone">${escapeHtml(it.ip.split(` `)[0])}</span></td>
+            <td class="num">${formatNumber(it.counts)}</td>
+            <td class="num">${escapeHtml(formatCurrency(it.sales))}</td>
+            <td class="num" style="font-weight: 700;">${escapeHtml(formatCurrency(it.revShare))}</td>
+            <td class="num">
+              <span class="share-bar-bg"><span class="share-bar-fill" style="width: ${Math.min(100, Number(pct) * 2.2)}%;"></span></span>
+              <span>${pct}%</span>
+            </td>
+          </tr>
+        `;
+      }).join(``);
+    }
+
+    function showMonthDrilldown(monthStr) {
+      appState.selectedDrillMonth = monthStr;
+      const box = document.getElementById(`month-drilldown-box`);
+      if (!box) return;
+      const rows = LEDGER_DATA.filter(function (r) { return r.month === monthStr; });
+      const mObj = AGG.monthList.find(function (m) { return m.month === monthStr; });
+      if (!mObj) return;
+
+      const sorted = rows.slice().sort(function (a, b) { return b.revShare - a.revShare; });
+      const topDrivers = sorted.slice(0, 3).map(function (r) {
+        return `${r.title} (${r.country}: ${formatCurrency(r.revShare)})`;
+      }).join(` · `);
+
+      box.style.display = `grid`;
+      box.innerHTML = `
+        <div class="aside-box-title" style="justify-content: space-between; width: 100%;">
+          <span>單月快覽：${escapeHtml(monthStr)}（共 ${rows.length} 筆明細 · 淨收益 ${escapeHtml(formatCurrency(mObj.revShare))} · 零售 ${mObj.counts} 件）</span>
+          <button type="button" class="btn btn-secondary" style="min-height: 36px; padding: var(--space-xs) var(--space-sm);" onclick="jumpToLedgerMonth('${escapeHtml(monthStr)}')">前往對帳明細表篩選此月</button>
+        </div>
+        <p>當月主力貢獻：${escapeHtml(topDrivers)}</p>
+      `;
+    }
+
+    function jumpToLedgerMonth(monthStr) {
+      const mSel = document.getElementById(`filter-month`);
+      if (mSel) mSel.value = monthStr;
+      appState.filters.month = monthStr;
+      switchTab(`ledger`);
+      renderLedgerTable();
+    }
+
+    function renderOverviewCharts() {
+      renderMonthlyTrendChart();
+      renderTypeShareSection();
+      renderCountrySection();
+    }
+
+    // =========================================================================
+    // 6. RENDERING TAB 2: PRODUCT & IP PORTFOLIO
+    // =========================================================================
+    function renderIpLeaderboard() {
+      const tbody = document.getElementById(`ip-ranking-tbody`);
+      if (!tbody) return;
+
+      tbody.innerHTML = AGG.ipList.map(function (ipObj, idx) {
+        const rank = String(idx + 1).padStart(2, `0`);
+        const pct = ((ipObj.revShare / AGG.totalRevShare) * 100).toFixed(1);
+        const isSelected = ipObj.ip === appState.selectedIp;
+        return `
+          <tr class="is-clickable ${isSelected ? `is-selected` : ``}" onclick="selectIpForPortfolio('${ipObj.ip}')">
+            <td><span class="index-num">${rank}</span></td>
+            <td><strong>${escapeHtml(ipObj.ip)}</strong></td>
+            <td class="num">${ipObj.items.size}</td>
+            <td class="num">${formatNumber(ipObj.counts)}</td>
+            <td class="num" style="font-weight: 700;">${escapeHtml(formatCurrency(ipObj.revShare))}</td>
+            <td class="num">
+              <span class="share-bar-bg"><span class="share-bar-fill" style="width: ${Math.min(100, Number(pct) * 2)}%;"></span></span>
+              <span>${pct}%</span>
+            </td>
+            <td style="font-size: 0.8125rem; color: var(--on-surface-variant);">${escapeHtml(ipObj.topItemTitle)}</td>
+          </tr>
+        `;
+      }).join(``);
+    }
+
+    function renderIpPieChart() {
+      const canvas = document.getElementById(`chart-ip-pie`);
+      if (!canvas) return;
+      if (chartInstances.ipPie) chartInstances.ipPie.destroy();
+      const palette = getSeriesColors();
+
+      chartInstances.ipPie = new Chart(canvas.getContext(`2d`), {
+        type: `doughnut`,
+        data: {
+          labels: AGG.ipList.map(function (x) { return x.ip; }),
+          datasets: [{
+            data: AGG.ipList.map(function (x) { return Number(convertAmount(x.revShare).toFixed(1)); }),
+            backgroundColor: AGG.ipList.map(function (_, idx) { return palette[idx % palette.length]; }),
+            borderColor: cssVar(`--surface-container-low`),
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: `52%`,
+          plugins: {
+            legend: {
+              position: `right`,
+              labels: { color: cssVar(`--on-surface`), boxWidth: 12, font: { size: 11 } }
+            },
+            tooltip: {
+              callbacks: {
+                label: function (ctx) {
+                  const ipObj = AGG.ipList[ctx.dataIndex];
+                  const pct = ((ipObj.revShare / AGG.totalRevShare) * 100).toFixed(1);
+                  return `${ipObj.ip}: ${formatCurrency(ipObj.revShare)} (${pct}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function populateTrajectorySelect() {
+      const sel = document.getElementById(`select-trajectory-target`);
+      if (!sel) return;
+      if (appState.trajectoryMode === `ip`) {
+        sel.innerHTML = AGG.ipList.map(function (ipObj) {
+          return `<option value="${escapeHtml(ipObj.ip)}">${escapeHtml(ipObj.ip)} (${formatCurrency(ipObj.revShare)})</option>`;
+        }).join(``);
+        if (AGG.byIp[appState.trajectoryTarget]) {
+          sel.value = appState.trajectoryTarget;
+        }
+      } else {
+        sel.innerHTML = AGG.itemsList.map(function (it) {
+          return `<option value="${escapeHtml(it.itemId)}">${escapeHtml(it.title)} [${it.itemId}]</option>`;
+        }).join(``);
+        if (AGG.byItem[appState.trajectoryTarget]) {
+          sel.value = appState.trajectoryTarget;
+        }
+      }
+    }
+
+    function renderTrajectoryView() {
+      const statsEl = document.getElementById(`trajectory-stats`);
+      const canvas = document.getElementById(`chart-trajectory`);
+      const targetObj = appState.trajectoryMode === `ip`
+        ? AGG.byIp[appState.trajectoryTarget]
+        : AGG.byItem[appState.trajectoryTarget];
+
+      if (!targetObj) return;
+
+      if (statsEl) {
+        const sharePct = ((targetObj.revShare / AGG.totalRevShare) * 100).toFixed(1);
+        const countriesText = Array.from(targetObj.countries).join(`, `);
+        statsEl.innerHTML = `
+          <div class="summary-cell">
+            <span class="s-label">累計淨收益</span>
+            <span class="s-val">${escapeHtml(formatCurrency(targetObj.revShare))} (${sharePct}%)</span>
+          </div>
+          <div class="summary-cell">
+            <span class="s-label">累計零售銷量</span>
+            <span class="s-val">${formatNumber(targetObj.counts)} 件</span>
+          </div>
+          <div class="summary-cell">
+            <span class="s-label">活躍銷售月份</span>
+            <span class="s-val">${targetObj.months.size} / 11 個月</span>
+          </div>
+          <div class="summary-cell">
+            <span class="s-label">涵蓋通路與市場</span>
+            <span class="s-val">${escapeHtml(countriesText)}</span>
+          </div>
+        `;
+      }
+
+      if (canvas) {
+        if (chartInstances.trajectory) chartInstances.trajectory.destroy();
+        const revData = MONTHS.map(function (m) {
+          return Number(convertAmount(targetObj.monthlyRev[m] || 0).toFixed(1));
+        });
+        const countData = MONTHS.map(function (m) {
+          return targetObj.monthlyCounts[m] || 0;
+        });
+
+        chartInstances.trajectory = new Chart(canvas.getContext(`2d`), {
+          data: {
+            labels: MONTHS,
+            datasets: [
+              {
+                type: `bar`,
+                label: `月度淨收益`,
+                data: revData,
+                backgroundColor: cssVar(`--data-1`),
+                borderRadius: 3,
+                yAxisID: `y`
+              },
+              {
+                type: `line`,
+                label: `銷售件數`,
+                data: countData,
+                borderColor: cssVar(`--data-2`),
+                backgroundColor: cssVar(`--data-2`),
+                borderWidth: 2,
+                pointRadius: 3.5,
+                tension: 0.2,
+                yAxisID: `y1`
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: `index`, intersect: false },
+            plugins: {
+              legend: {
+                position: `top`,
+                align: `start`,
+                labels: { color: cssVar(`--on-surface`), boxWidth: 12 }
+              },
+              tooltip: {
+                callbacks: {
+                  label: function (ctx) {
+                    if (ctx.dataset.yAxisID === `y1`) return `銷量: ${ctx.parsed.y} 件`;
+                    const sym = appState.currency === `JPY` ? `¥` : `NT$`;
+                    return `淨收益: ${sym}${ctx.parsed.y.toLocaleString(`zh-TW`)}`;
+                  }
+                }
+              }
+            },
+            scales: {
+              x: { grid: { display: false }, ticks: { color: cssVar(`--on-surface-variant`) } },
+              y: {
+                position: `left`,
+                grid: { color: cssVar(`--outline-variant`) },
+                ticks: {
+                  color: cssVar(`--on-surface-variant`),
+                  callback: function (v) { return (appState.currency === `JPY` ? `¥` : `NT$`) + v; }
+                }
+              },
+              y1: {
+                position: `right`,
+                grid: { drawOnChartArea: false },
+                ticks: { color: cssVar(`--on-surface-variant`), stepSize: 2 }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    function renderMatrixChart() {
+      const canvas = document.getElementById(`chart-matrix`);
+      if (!canvas) return;
+      if (chartInstances.matrix) chartInstances.matrix.destroy();
+
+      const isItem = appState.matrixGranularity === `item`;
+      const sourceArr = isItem ? AGG.itemsList : AGG.ipList;
+
+      const emojiPoints = [];
+      const stickerPoints = [];
+      const ipPoints = [];
+
+      sourceArr.forEach(function (obj) {
+        const yVal = Number(convertAmount(obj.revShare).toFixed(1));
+        const rVal = Math.max(5, Math.min(24, Math.sqrt(Math.max(1, obj.counts)) * 3.2));
+        const pt = {
+          x: obj.months.size,
+          y: yVal,
+          r: rVal,
+          label: isItem ? obj.title : obj.ip,
+          counts: obj.counts,
+          revJpy: obj.revShare,
+          months: obj.months.size
+        };
+        if (isItem) {
+          if (obj.type === `Emoji`) emojiPoints.push(pt);
+          else stickerPoints.push(pt);
+        } else {
+          ipPoints.push(pt);
+        }
+      });
+
+      const datasets = isItem
+        ? [
+            {
+              label: `Emoji 表情貼`,
+              data: emojiPoints,
+              backgroundColor: cssVar(`--data-1`),
+              borderColor: cssVar(`--surface-container-low`),
+              borderWidth: 1.5
+            },
+            {
+              label: `Sticker 靜態貼圖`,
+              data: stickerPoints,
+              backgroundColor: cssVar(`--data-2`),
+              borderColor: cssVar(`--surface-container-low`),
+              borderWidth: 1.5
+            }
+          ]
+        : [
+            {
+              label: `角色 IP 家族`,
+              data: ipPoints,
+              backgroundColor: cssVar(`--data-3`),
+              borderColor: cssVar(`--surface-container-low`),
+              borderWidth: 1.5
+            }
+          ];
+
+      const avgY = isItem
+        ? convertAmount(AGG.totalRevShare / AGG.itemsList.length)
+        : convertAmount(AGG.totalRevShare / AGG.ipList.length);
+      const midX = isItem ? 3.5 : 5.5;
+
+      const quadrantPlugin = {
+        id: `quadrantLines`,
+        beforeDraw: function (chart) {
+          const ctx = chart.ctx;
+          const xAxis = chart.scales.x;
+          const yAxis = chart.scales.y;
+          const xPos = xAxis.getPixelForValue(midX);
+          const yPos = yAxis.getPixelForValue(avgY);
+          ctx.save();
+          ctx.strokeStyle = cssVar(`--quadrant-line`);
+          ctx.setLineDash([4, 4]);
+          ctx.lineWidth = 1;
+          if (xPos >= xAxis.left && xPos <= xAxis.right) {
+            ctx.beginPath();
+            ctx.moveTo(xPos, yAxis.top);
+            ctx.lineTo(xPos, yAxis.bottom);
+            ctx.stroke();
+          }
+          if (yPos >= yAxis.top && yPos <= yAxis.bottom) {
+            ctx.beginPath();
+            ctx.moveTo(xAxis.left, yPos);
+            ctx.lineTo(xAxis.right, yPos);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+      };
+
+      chartInstances.matrix = new Chart(canvas.getContext(`2d`), {
+        type: `bubble`,
+        data: { datasets: datasets },
+        plugins: [quadrantPlugin],
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: `top`,
+              align: `start`,
+              labels: { color: cssVar(`--on-surface`), boxWidth: 12 }
+            },
+            tooltip: {
+              callbacks: {
+                label: function (ctx) {
+                  const p = ctx.raw;
+                  return `${p.label} | 活躍 ${p.months} 個月 | 銷量 ${p.counts} 件 | 淨收益 ${formatCurrency(p.revJpy)}`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              min: 0.5,
+              max: 11.5,
+              title: { display: true, text: `活躍銷售月數 (月)`, color: cssVar(`--on-surface-variant`) },
+              grid: { color: cssVar(`--outline-variant`) },
+              ticks: { color: cssVar(`--on-surface-variant`), stepSize: 1 }
+            },
+            y: {
+              title: { display: true, text: `累計淨收益 (${appState.currency})`, color: cssVar(`--on-surface-variant`) },
+              grid: { color: cssVar(`--outline-variant`) },
+              ticks: {
+                color: cssVar(`--on-surface-variant`),
+                callback: function (v) { return (appState.currency === `JPY` ? `¥` : `NT$`) + v; }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function renderPortfolioCharts() {
+      renderIpPieChart();
+      renderTrajectoryView();
+      renderMatrixChart();
+    }
+
+    // =========================================================================
+    // 7. RENDERING TAB 3: SALES LEDGER & RECONCILIATION
+    // =========================================================================
+    function populateLedgerFilterOptions() {
+      const mSel = document.getElementById(`filter-month`);
+      const ipSel = document.getElementById(`filter-ip`);
+      const cSel = document.getElementById(`filter-country`);
+
+      if (mSel) {
+        mSel.innerHTML = `<option value="ALL">全部月份 (11 個月)</option>` + MONTHS.map(function (m) {
+          return `<option value="${m}">${m}</option>`;
+        }).join(``);
+      }
+      if (ipSel) {
+        ipSel.innerHTML = `<option value="ALL">全部角色 IP</option>` + AGG.ipList.map(function (ipObj) {
+          return `<option value="${escapeHtml(ipObj.ip)}">${escapeHtml(ipObj.ip)}</option>`;
+        }).join(``);
+      }
+      if (cSel) {
+        cSel.innerHTML = `<option value="ALL">全部國家與通路</option>` + AGG.countryList.map(function (cObj) {
+          return `<option value="${escapeHtml(cObj.country)}">${escapeHtml(countryLabel(cObj.country))}</option>`;
+        }).join(``);
+      }
+    }
+
+    function getFilteredSortedLedger() {
+      const q = appState.filters.search.trim().toLowerCase();
+      const filtered = LEDGER_DATA.filter(function (r) {
+        if (appState.filters.month !== `ALL` && r.month !== appState.filters.month) return false;
+        if (appState.filters.type !== `ALL` && r.type !== appState.filters.type) return false;
+        if (appState.filters.ip !== `ALL` && r.ip !== appState.filters.ip) return false;
+        if (appState.filters.country !== `ALL` && r.country !== appState.filters.country) return false;
+        if (q) {
+          const hay = (r.title + ` ` + r.itemId + ` ` + r.ip).toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const col = appState.sortCol;
+      const dir = appState.sortDir === `asc` ? 1 : -1;
+
+      filtered.sort(function (a, b) {
+        let va = a[col];
+        let vb = b[col];
+        if (va === null || va === undefined) va = -1;
+        if (vb === null || vb === undefined) vb = -1;
+        if (typeof va === `number` && typeof vb === `number`) {
+          return (va - vb) * dir;
+        }
+        return String(va).localeCompare(String(vb), `zh-Hant`) * dir;
+      });
+
+      return filtered;
+    }
+
+    function applyLedgerFilters() {
+      const sEl = document.getElementById(`filter-search`);
+      const mEl = document.getElementById(`filter-month`);
+      const tEl = document.getElementById(`filter-type`);
+      const ipEl = document.getElementById(`filter-ip`);
+      const cEl = document.getElementById(`filter-country`);
+
+      appState.filters.search = sEl ? sEl.value : ``;
+      appState.filters.month = mEl ? mEl.value : `ALL`;
+      appState.filters.type = tEl ? tEl.value : `ALL`;
+      appState.filters.ip = ipEl ? ipEl.value : `ALL`;
+      appState.filters.country = cEl ? cEl.value : `ALL`;
+
+      renderLedgerTable();
+    }
+
+    function resetLedgerFilters() {
+      const sEl = document.getElementById(`filter-search`);
+      const mEl = document.getElementById(`filter-month`);
+      const tEl = document.getElementById(`filter-type`);
+      const ipEl = document.getElementById(`filter-ip`);
+      const cEl = document.getElementById(`filter-country`);
+
+      if (sEl) sEl.value = ``;
+      if (mEl) mEl.value = `ALL`;
+      if (tEl) tEl.value = `ALL`;
+      if (ipEl) ipEl.value = `ALL`;
+      if (cEl) cEl.value = `ALL`;
+
+      appState.filters = { search: ``, month: `ALL`, type: `ALL`, ip: `ALL`, country: `ALL` };
+      renderLedgerTable();
+    }
+
+    function sortLedger(col) {
+      if (appState.sortCol === col) {
+        appState.sortDir = appState.sortDir === `asc` ? `desc` : `asc`;
+      } else {
+        appState.sortCol = col;
+        appState.sortDir = (col === `month` || col === `revShare` || col === `sales` || col === `counts`) ? `desc` : `asc`;
+      }
+      renderLedgerTable();
+    }
+
+    function updateSortIndicators() {
+      const cols = [`month`, `type`, `itemId`, `title`, `ip`, `country`, `sales`, `counts`, `shareAmount`, `revPreTax`, `revShare`];
+      cols.forEach(function (c) {
+        const el = document.getElementById(`sort-ind-` + c);
+        if (!el) return;
+        if (appState.sortCol === c) {
+          el.textContent = appState.sortDir === `asc` ? `▲` : `▼`;
+        } else {
+          el.textContent = ``;
+        }
+      });
+    }
+
+    function renderLedgerTable() {
+      const rows = getFilteredSortedLedger();
+      const tbody = document.getElementById(`ledger-tbody`);
+      const strip = document.getElementById(`ledger-summary-strip`);
+      updateSortIndicators();
+
+      let sumSales = 0;
+      let sumCounts = 0;
+      let sumRevShare = 0;
+      rows.forEach(function (r) {
+        sumSales += (r.sales || 0);
+        sumCounts += (r.counts || 0);
+        sumRevShare += r.revShare;
+      });
+
+      if (strip) {
+        strip.innerHTML = `
+          <div class="summary-cell">
+            <span class="s-label">篩選明細筆數</span>
+            <span class="s-val">${rows.length} / ${LEDGER_DATA.length} 筆</span>
+          </div>
+          <div class="summary-cell">
+            <span class="s-label">篩選零售銷售額</span>
+            <span class="s-val">${escapeHtml(formatCurrency(sumSales))}</span>
+          </div>
+          <div class="summary-cell">
+            <span class="s-label">篩選零售銷量</span>
+            <span class="s-val">${formatNumber(sumCounts)} 件</span>
+          </div>
+          <div class="summary-cell">
+            <span class="s-label">篩選淨收益合計</span>
+            <span class="s-val" style="color: var(--secondary);">${escapeHtml(formatCurrency(sumRevShare))}</span>
+          </div>
+        `;
+      }
+
+      if (!tbody) return;
+      if (rows.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="14" style="text-align: center; padding: var(--space-xl); color: var(--on-surface-variant);">
+              查無符合篩選條件的銷售明細，請調整篩選條件或點擊「重設篩選」。
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = rows.map(function (r) {
+        const typeCls = r.type === `Emoji` ? `tag-petrol` : `tag-gold`;
+        const countryCls = r.country === `Premium` ? `tag-pine` : `tag-stone`;
+        return `
+          <tr>
+            <td style="font-family: var(--font-label); white-space: nowrap;">${escapeHtml(r.month)}</td>
+            <td><span class="tag ${typeCls}">${escapeHtml(r.type)}</span></td>
+            <td style="font-family: var(--font-label);">${escapeHtml(r.itemId)}</td>
+            <td style="font-weight: 500; min-width: 220px;">${escapeHtml(r.title)}</td>
+            <td style="white-space: nowrap;">${escapeHtml(r.ip)}</td>
+            <td><span class="tag ${countryCls}">${escapeHtml(r.country)}</span></td>
+            <td class="num">${escapeHtml(formatCurrency(r.sales))}</td>
+            <td class="num">${r.counts === null ? `—` : formatNumber(r.counts)}</td>
+            <td class="num">${escapeHtml(formatCurrency(r.shareAmount))}</td>
+            <td class="num">${r.rate === null ? `—` : r.rate + `%`}</td>
+            <td class="num">${escapeHtml(formatCurrency(r.revPreTax))}</td>
+            <td class="num">${escapeHtml(formatCurrency(r.vat))}</td>
+            <td class="num" style="font-weight: 700;">${escapeHtml(formatCurrency(r.revShare))}</td>
+            <td class="num">${escapeHtml(r.comp)}</td>
+          </tr>
+        `;
+      }).join(``);
+    }
+
+    function exportFilteredCsv() {
+      const rows = getFilteredSortedLedger();
+      const headers = [
+        `From`, `To`, `Type`, `Item ID`, `Item Title`, `IP Family`,
+        `Country of Sale`, `Sales (JPY)`, `Sales Counts`, `Share Amount (JPY)`,
+        `Revenue Share Rate (%)`, `Revenue Share Pre-Tax (JPY)`, `VAT`,
+        `Revenue Share (JPY)`, `Revenue Share (${appState.currency})`, `Compensation`
+      ];
+
+      function csvCell(val) {
+        if (val === null || val === undefined) return ``;
+        const s = String(val).replace(/"/g, `""`);
+        return `"${s}"`;
+      }
+
+      const lines = [headers.map(csvCell).join(`,`)];
+      rows.forEach(function (r) {
+        const convertedRev = convertAmount(r.revShare);
+        const formattedConv = appState.currency === `JPY` ? convertedRev : convertedRev.toFixed(2);
+        lines.push([
+          r.from, r.to, r.type, r.itemId, r.title, r.ip,
+          r.country, r.sales, r.counts, r.shareAmount,
+          r.rate, r.revPreTax, r.vat,
+          r.revShare, formattedConv, r.comp
+        ].map(csvCell).join(`,`));
+      });
+
+      const csvContent = `\uFEFF` + lines.join(`\n`);
+      const blob = new Blob([csvContent], { type: `text/csv;charset=utf-8;` });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement(`a`);
+      link.href = url;
+      link.download = `line-sticker-ledger-${appState.currency}-${rows.length}rows.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      const toast = document.getElementById(`export-toast`);
+      const toastText = document.getElementById(`export-toast-text`);
+      if (toast && toastText) {
+        toastText.textContent = `已匯出 ${rows.length} 筆明細 (${appState.currency})`;
+        toast.classList.add(`show`);
+        setTimeout(function () {
+          toast.classList.remove(`show`);
+        }, 3200);
+      }
+    }
+
+    // =========================================================================
+    // 8. FULL REFRESH & INITIALIZATION
+    // =========================================================================
+    function refreshAllViews() {
+      renderKpiCards();
+      renderTop10Table();
+      renderIpLeaderboard();
+      populateTrajectorySelect();
+      renderLedgerTable();
+
+      if (appState.activeTab === `overview`) {
+        renderOverviewCharts();
+        if (appState.selectedDrillMonth) {
+          showMonthDrilldown(appState.selectedDrillMonth);
+        }
+      } else if (appState.activeTab === `portfolio`) {
+        renderPortfolioCharts();
+      }
+    }
+
+    function initDashboard() {
+      populateLedgerFilterOptions();
+      populateTrajectorySelect();
+      refreshAllViews();
+      if (typeof lucide !== `undefined` && lucide.createIcons) {
+        lucide.createIcons();
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, initDashboard);
+  </script>
+</body>
+</html>
